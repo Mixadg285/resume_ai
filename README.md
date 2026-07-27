@@ -3,12 +3,12 @@ This web application enables user to validate their resume using AI by give scor
 
 # React + Vite
  
-1. Start the app (cd resume)
+1. Start the app 
 
    ```bash
    npx expo start 
    ```
-2. run the backend (cd backend)
+2. run the backend 
 
    ```bash
    node server.js 
