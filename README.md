@@ -1,4 +1,4 @@
-# Welcome to AI Resume Checker
+# AI Resume Checker
 This web application enables user to validate their resume using AI by give scores and some feedbacks
 
 # React + Vite
