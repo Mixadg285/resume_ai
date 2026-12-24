@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
+import LoadingResults from './components/LoadingResults';
+import Results from './components/Results';
+import UploadBox from './components/UploadBox';
+import { cleanFeedback } from './feedback';
 
 const DEFAULT_ERROR = "We couldn't review your resume. Please try again.";
+const MAX_FILE_MB = 5;
+
+// The server checks too. Checking here avoids using up one of the visitor's daily uploads.
+function getFileError(file) {
+  if (!/\.(pdf|docx)$/i.test(file.name)) return 'Please choose a PDF or DOCX file.';
+  if (file.size > MAX_FILE_MB * 1024 * 1024) return `Please choose a file smaller than ${MAX_FILE_MB} MB.`;
+  if (file.size === 0) return 'This file is empty. Please choose another one.';
+  return null;
+}
 
 const App = () => {
-  const fileInputRef = useRef(null);
-  const [selectedFile, setSelectedFile] = useState(null);
+  const topRef = useRef(null);
+  const [fileName, setFileName] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [error, setError] = useState(null);
@@ -17,21 +30,14 @@ const App = () => {
       .catch((err) => console.error('Could not load settings:', err));
   }, []);
 
-  const handleUploadClick = () => {
-    if (fileInputRef.current) fileInputRef.current.click();
-  };
-
-  const handleFileChange = async (event) => {
-    const file = event.target.files[0];
-    // Reset so picking the same file again still triggers onChange
-    event.target.value = '';
-    if (!file) return;
-
-    setSelectedFile(file.name);
-    setIsUploading(true);
+  const handleSelect = async (file) => {
+    const fileError = getFileError(file);
+    setFileName(file.name);
     setFeedback(null);
-    setError(null);
+    setError(fileError);
+    if (fileError) return;
 
+    setIsUploading(true);
     const formData = new FormData();
     formData.append('resume', file);
 
@@ -43,7 +49,7 @@ const App = () => {
       const data = await response.json();
 
       if (data.success) {
-        setFeedback(data.feedback);
+        setFeedback(cleanFeedback(data.feedback));
       } else {
         setError(data.error || DEFAULT_ERROR);
       }
@@ -55,67 +61,52 @@ const App = () => {
     }
   };
 
+  const handleReset = () => {
+    setFileName(null);
+    setFeedback(null);
+    topRef.current.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 font-sans text-slate-800">
-      <div className="max-w-2xl w-full bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-12 text-center">
-        
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-slate-900 mb-4 tracking-tight">
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:py-16 font-sans text-slate-800">
+      <main className="max-w-2xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-10 text-center">
+          <h1
+            ref={topRef}
+            tabIndex={-1}
+            className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4 tracking-tight outline-none"
+          >
             Let's make your resume shine.
           </h1>
-          <p className="text-lg text-slate-500 leading-relaxed max-w-lg mx-auto">
+          <p className="text-lg text-slate-600 leading-relaxed max-w-lg mx-auto mb-8">
             Upload your current draft, and we'll provide gentle, actionable feedback to help you stand out.
           </p>
-        </div>
 
-        <div className="bg-indigo-50/50 border-2 border-dashed border-indigo-100 rounded-xl p-10">
-          <input
-            type="file"
-            accept=".pdf,.docx"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            className="hidden"
-          />
-          <button
-            onClick={handleUploadClick}
-            disabled={isUploading}
-            className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-medium py-3 px-8 rounded-full shadow-sm transition-all"
-          >
-            {isUploading ? 'Analyzing...' : 'Choose File'}
-          </button>
-          <p className="mt-4 text-sm text-slate-400">Supported formats: PDF, DOCX</p>
-          {selectedFile && (
-            <p className="mt-2 text-sm text-slate-600 break-words">{selectedFile}</p>
+          <UploadBox fileName={fileName} isUploading={isUploading} onSelect={handleSelect} />
+
+          {error && (
+            <p role="alert" className="mt-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-red-800">
+              {error}
+            </p>
           )}
+
+          <div className="mt-6 space-y-2 text-left text-sm text-slate-600 leading-relaxed">
+            {privacyNote && (
+              <p>
+                <strong className="text-slate-800">Your privacy:</strong> {privacyNote}
+              </p>
+            )}
+            <p>
+              <strong className="text-slate-800">Please note:</strong> AI feedback can be wrong, so check it before
+              changing your resume.
+            </p>
+          </div>
         </div>
 
-        <p className="mt-4 text-xs text-slate-500">
-          {privacyNote} AI feedback can be wrong, so check it before changing your resume.
-        </p>
-
-        {error && (
-          <p role="alert" className="mt-6 text-sm text-red-700">{error}</p>
-        )}
-
-        {/* AI Feedback Display */}
-        {feedback && (
-          <div className="mt-8 text-left bg-slate-50 p-6 rounded-xl border border-slate-200">
-            <h2 className="text-2xl font-bold mb-2">Resume Score: {feedback.score}/100</h2>
-            <p className="text-slate-600 mb-6">{feedback.summary}</p>
-            
-            <h3 className="font-semibold text-emerald-700 mb-2">Strengths</h3>
-            <ul className="list-disc pl-5 mb-6 text-sm text-slate-700">
-              {feedback.strengths.map((item, i) => <li key={i}>{item}</li>)}
-            </ul>
-
-            <h3 className="font-semibold text-amber-700 mb-2">Areas for Improvement</h3>
-            <ul className="list-disc pl-5 text-sm text-slate-700">
-              {feedback.improvements.map((item, i) => <li key={i}>{item}</li>)}
-            </ul>
-          </div>
-        )}
-
-      </div>
+        {isUploading && <LoadingResults />}
+        {feedback && <Results feedback={feedback} onReset={handleReset} />}
+      </main>
     </div>
   );
 };
