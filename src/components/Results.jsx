@@ -31,7 +31,7 @@ const Results = ({ feedback, onReset }) => {
   };
 
   return (
-    <section aria-labelledby="results-heading" className="mt-4 scroll-mt-4 space-y-4">
+    <section aria-labelledby="results-heading" className="no-print mt-4 scroll-mt-4 space-y-4">
       <div className={`${CARD} flex flex-col sm:flex-row items-center gap-5 sm:gap-8 text-center sm:text-left`}>
         <ScoreRing score={score} />
         <div>

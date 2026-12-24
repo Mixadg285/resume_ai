@@ -48,7 +48,12 @@ The frontend sends the file to `POST /api/review` as `multipart/form-data`, in t
 }
 ```
 
-If something goes wrong, it responds with `{ "success": false, "error": "..." }`.
+`POST /api/improve` takes the same file plus an `improvements` field (a JSON list of the improvements above) and responds with a rewritten resume. Visitors can preview it, fill in the blanks, and download it as Word or PDF.
+
+- The AI is told to use only facts from the original and to leave a `[write here: ...]` blank for anything else. Any number that isn't in the original is also turned into a blank. Neither catches every mistake, so visitors are asked to check each line.
+- Rewrites are limited to resumes of about 8,000 characters (three pages).
+
+If something goes wrong, the backend responds with `{ "success": false, "error": "..." }`.
 
 The backend doesn't save resumes.
 
@@ -59,7 +64,7 @@ To change the settings below, copy `.env.example` to `.env` and edit it, then re
 | | Ollama (default) | Groq | Claude |
 | --- | --- | --- | --- |
 | Setting | `REVIEWER=ollama` | `REVIEWER=groq` | `REVIEWER=claude` |
-| Cost | Free | Free plan, about 100 reviews a day at most | Billed per use |
+| Cost | Free | Free plan, 100 AI requests a day at most | Billed per use |
 | Where resumes go | Nowhere, they stay on your computer | Groq | Anthropic |
 | Scanned PDFs | Not supported | Not supported | Supported |
 | Longest document | About 20,000 characters | About 12,000 characters | 5 MB PDF, or 100,000 characters in a DOCX |
@@ -84,7 +89,7 @@ AI models make mistakes, especially small local ones, so treat reviews as sugges
 Good to know:
 
 - The free service sleeps after 15 minutes without visitors, and takes about a minute to wake up.
-- Each visitor can upload 10 files a day (`DAILY_LIMIT`). Counts reset when the service restarts or sleeps.
+- Each visitor can make 10 AI requests a day (`DAILY_LIMIT`). A review and a rewrite count as one each. Counts reset when the service restarts or sleeps.
 - Visitors are told apart by IP address, which depends on `TRUST_PROXY` matching the number of proxies Render uses. To check it, use up the limit on one network and confirm that another network can still upload.
 - If you switch to a paid AI model, also set a spending limit with the provider.
 
@@ -94,7 +99,7 @@ Good to know:
 | --- | --- |
 | `npm run dev` | Start the frontend dev server |
 | `npm run server` | Start the backend |
-| `npm test` | Run the backend tests (no AI model needed) |
+| `npm test` | Run the tests (no AI model needed) |
 | `npm start` | Start the backend in production, serving the built frontend |
 | `npm run build` | Build for production into `dist/` |
 | `npm run preview` | Preview the production build |

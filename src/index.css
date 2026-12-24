@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  /* Once there is an improved resume, print only that */
+  body:has(.resume-sheet) .no-print {
+    display: none;
+  }
+}

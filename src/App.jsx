@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import ImprovedResume from './components/ImprovedResume';
 import LoadingResults from './components/LoadingResults';
 import Results from './components/Results';
 import UploadBox from './components/UploadBox';
+import { postResume } from './api';
 import { cleanFeedback } from './feedback';
 
-const DEFAULT_ERROR = "We couldn't review your resume. Please try again.";
 const MAX_FILE_MB = 5;
 
 // The server checks too. Checking here avoids using up one of the visitor's daily uploads.
@@ -17,7 +18,7 @@ function getFileError(file) {
 
 const App = () => {
   const topRef = useRef(null);
-  const [fileName, setFileName] = useState(null);
+  const [file, setFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [error, setError] = useState(null);
@@ -30,48 +31,35 @@ const App = () => {
       .catch((err) => console.error('Could not load settings:', err));
   }, []);
 
-  const handleSelect = async (file) => {
-    const fileError = getFileError(file);
-    setFileName(file.name);
+  const handleSelect = async (selected) => {
+    const fileError = getFileError(selected);
+    setFile(selected);
     setFeedback(null);
     setError(fileError);
     if (fileError) return;
 
     setIsUploading(true);
-    const formData = new FormData();
-    formData.append('resume', file);
-
     try {
-      const response = await fetch('/api/review', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await response.json();
-
-      if (data.success) {
-        setFeedback(cleanFeedback(data.feedback));
-      } else {
-        setError(data.error || DEFAULT_ERROR);
-      }
+      const data = await postResume('/api/review', selected);
+      setFeedback(cleanFeedback(data.feedback));
     } catch (err) {
-      console.error('Upload error:', err);
-      setError(DEFAULT_ERROR);
+      setError(err.message);
     } finally {
       setIsUploading(false);
     }
   };
 
   const handleReset = () => {
-    setFileName(null);
+    setFile(null);
     setFeedback(null);
     topRef.current.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:py-16 font-sans text-slate-800">
-      <main className="max-w-2xl mx-auto">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-10 text-center">
+    <div className="min-h-screen bg-slate-50 print:bg-white print:p-0 px-4 py-6 sm:py-16 font-sans text-slate-800">
+      <main className="max-w-2xl print:max-w-none mx-auto">
+        <div className="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-10 text-center">
           <h1
             ref={topRef}
             tabIndex={-1}
@@ -83,7 +71,7 @@ const App = () => {
             Upload your current draft, and we'll provide gentle, actionable feedback to help you stand out.
           </p>
 
-          <UploadBox fileName={fileName} isUploading={isUploading} onSelect={handleSelect} />
+          <UploadBox fileName={file?.name} isUploading={isUploading} onSelect={handleSelect} />
 
           {error && (
             <p role="alert" className="mt-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-red-800">
@@ -105,7 +93,14 @@ const App = () => {
         </div>
 
         {isUploading && <LoadingResults />}
-        {feedback && <Results feedback={feedback} onReset={handleReset} />}
+        {feedback && (
+          <>
+            <Results feedback={feedback} onReset={handleReset} />
+            {feedback.improvements.length > 0 && (
+              <ImprovedResume file={file} improvements={feedback.improvements} />
+            )}
+          </>
+        )}
       </main>
     </div>
   );

@@ -14,7 +14,7 @@ services:
         value: groq
       - key: GROQ_API_KEY
         sync: false # Render asks for this when you create the Blueprint
-      - key: DAILY_LIMIT # Uploads per visitor per day
+      - key: DAILY_LIMIT # AI requests per visitor per day
         value: '10'
       - key: TRUST_PROXY # Proxies between visitors and the app
         value: '3'

@@ -5,18 +5,22 @@ const BANDS = [
   { min: 0, label: 'Needs substantial rework', color: 'text-red-700' },
 ];
 
-// These match the score bands the AI is given in server/reviewers/shared.js
+// These match the score bands the AI is given in server/tasks/review.js
 export const getBand = (score) => BANDS.find(({ min }) => score >= min);
 
-/** Removes the Markdown bold and italics that the AI sometimes adds. */
-const stripEmphasis = (text) =>
-  text.replace(/\*\*(\S(?:.*?\S)?)\*\*/g, '$1').replace(/\*(\S(?:.*?\S)?)\*/g, '$1');
+/** Removes Markdown emphasis and special hyphens and spaces that the AI sometimes adds. Word shows those badly. */
+export const cleanText = (text) =>
+  text
+    .replace(/\u2011/g, '-')
+    .replace(/[\u00a0\u202f]/g, ' ')
+    .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, '$1')
+    .replace(/\*(\S(?:.*?\S)?)\*/g, '$1');
 
 export const cleanFeedback = ({ score, summary, strengths, improvements }) => ({
   score,
-  summary: stripEmphasis(summary),
-  strengths: strengths.map(stripEmphasis),
-  improvements: improvements.map(stripEmphasis),
+  summary: cleanText(summary),
+  strengths: strengths.map(cleanText),
+  improvements: improvements.map(cleanText),
 });
 
 export function feedbackToText({ score, summary, strengths, improvements }) {
