@@ -1,0 +1,20 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: ai-resume-checker
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: REVIEWER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false # Render asks for this when you create the Blueprint
+      - key: DAILY_LIMIT # Uploads per visitor per day
+        value: '10'
+      - key: TRUST_PROXY # Proxies between visitors and the app
+        value: '3'

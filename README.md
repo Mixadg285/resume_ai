@@ -1,19 +1,105 @@
 # AI Resume Checker
-This web application enables user to validate their resume using AI by give scores and some feedbacks
 
-# React + Vite
- 
-1. Start the app 
+A web app that reviews your resume with AI, giving it a score, a summary, its strengths and areas for improvement.
+
+Built with React, Vite and Tailwind CSS, with an Express backend. Reviews run on your own computer with Ollama by default, or with Groq or Claude.
+
+## Getting started
+
+Requires Node.js 22.18 or later. Slightly older 22.x releases (tested on 22.14) work, but `npm install` prints engine warnings.
+
+1. Install the dependencies:
 
    ```bash
-   npx expo start 
+   npm install
    ```
-2. run the backend 
+
+2. Install [Ollama](https://ollama.com), make sure it's running, and download the model (about 2.5 GB):
 
    ```bash
-   node server.js 
+   ollama pull qwen3:4b-instruct
    ```
 
+3. Start the backend:
 
-# Result Page
-<img width="1238" height="886" alt="image" src="https://github.com/user-attachments/assets/b3c2ed19-2998-485f-aa92-fcb52b78aa9a" />
+   ```bash
+   npm run server
+   ```
+
+4. In a second terminal, start the frontend, then open http://localhost:5173:
+
+   ```bash
+   npm run dev
+   ```
+
+## How it works
+
+The frontend sends the file to `POST /api/review` as `multipart/form-data`, in the `resume` field. The backend accepts PDF and DOCX files up to 5 MB, asks the AI model for a review and responds with:
+
+```json
+{
+  "success": true,
+  "feedback": {
+    "score": 82,
+    "summary": "...",
+    "strengths": ["..."],
+    "improvements": ["..."]
+  }
+}
+```
+
+If something goes wrong, it responds with `{ "success": false, "error": "..." }`.
+
+The backend doesn't save resumes.
+
+## Choosing the AI model
+
+To change the settings below, copy `.env.example` to `.env` and edit it, then restart the backend. Never commit `.env`.
+
+| | Ollama (default) | Groq | Claude |
+| --- | --- | --- | --- |
+| Setting | `REVIEWER=ollama` | `REVIEWER=groq` | `REVIEWER=claude` |
+| Cost | Free | Free plan, about 100 reviews a day at most | Billed per use |
+| Where resumes go | Nowhere, they stay on your computer | Groq | Anthropic |
+| Scanned PDFs | Not supported | Not supported | Supported |
+| Longest document | About 20,000 characters | About 12,000 characters | 5 MB PDF, or 100,000 characters in a DOCX |
+
+AI models make mistakes, especially small local ones, so treat reviews as suggestions.
+
+- **Groq:** create a key at https://console.groq.com/keys and set `GROQ_API_KEY`.
+- **Claude:** sign in or set a key:
+
+  ```bash
+  ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+  ```
+
+## Deploying to Render
+
+[`render.yaml`](render.yaml) sets up one free web service that serves both the frontend and the API, using Groq.
+
+1. Push this repository to GitHub.
+2. In the [Render Dashboard](https://dashboard.render.com), choose **New > Blueprint** and select the repository.
+3. Enter your Groq key when asked for `GROQ_API_KEY`.
+
+Good to know:
+
+- The free service sleeps after 15 minutes without visitors, and takes about a minute to wake up.
+- Each visitor can upload 10 files a day (`DAILY_LIMIT`). Counts reset when the service restarts or sleeps.
+- Visitors are told apart by IP address, which depends on `TRUST_PROXY` matching the number of proxies Render uses. To check it, use up the limit on one network and confirm that another network can still upload.
+- If you switch to a paid AI model, also set a spending limit with the provider.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the frontend dev server |
+| `npm run server` | Start the backend |
+| `npm test` | Run the backend tests (no AI model needed) |
+| `npm start` | Start the backend in production, serving the built frontend |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+
+## Result page
+
+<img width="1238" height="886" alt="Resume score with strengths and areas for improvement" src="https://github.com/user-attachments/assets/b3c2ed19-2998-485f-aa92-fcb52b78aa9a" />

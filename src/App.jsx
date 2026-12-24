@@ -1,10 +1,21 @@
-import React, { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+const DEFAULT_ERROR = "We couldn't review your resume. Please try again.";
 
 const App = () => {
   const fileInputRef = useRef(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [error, setError] = useState(null);
+  const [privacyNote, setPrivacyNote] = useState('');
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then((response) => response.json())
+      .then((config) => setPrivacyNote(config.privacyNote))
+      .catch((err) => console.error('Could not load settings:', err));
+  }, []);
 
   const handleUploadClick = () => {
     if (fileInputRef.current) fileInputRef.current.click();
@@ -12,26 +23,33 @@ const App = () => {
 
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
+    // Reset so picking the same file again still triggers onChange
+    event.target.value = '';
     if (!file) return;
 
     setSelectedFile(file.name);
     setIsUploading(true);
     setFeedback(null);
+    setError(null);
 
     const formData = new FormData();
     formData.append('resume', file);
 
     try {
-      const response = await fetch('http://localhost:3001/api/review', {
+      const response = await fetch('/api/review', {
         method: 'POST',
         body: formData,
       });
       const data = await response.json();
+
       if (data.success) {
         setFeedback(data.feedback);
+      } else {
+        setError(data.error || DEFAULT_ERROR);
       }
-    } catch (error) {
-      console.error("Upload error:", error);
+    } catch (err) {
+      console.error('Upload error:', err);
+      setError(DEFAULT_ERROR);
     } finally {
       setIsUploading(false);
     }
@@ -53,7 +71,7 @@ const App = () => {
         <div className="bg-indigo-50/50 border-2 border-dashed border-indigo-100 rounded-xl p-10">
           <input
             type="file"
-            accept=".pdf,.doc,.docx"
+            accept=".pdf,.docx"
             ref={fileInputRef}
             onChange={handleFileChange}
             className="hidden"
@@ -66,7 +84,18 @@ const App = () => {
             {isUploading ? 'Analyzing...' : 'Choose File'}
           </button>
           <p className="mt-4 text-sm text-slate-400">Supported formats: PDF, DOCX</p>
+          {selectedFile && (
+            <p className="mt-2 text-sm text-slate-600 break-words">{selectedFile}</p>
+          )}
         </div>
+
+        <p className="mt-4 text-xs text-slate-500">
+          {privacyNote} AI feedback can be wrong, so check it before changing your resume.
+        </p>
+
+        {error && (
+          <p role="alert" className="mt-6 text-sm text-red-700">{error}</p>
+        )}
 
         {/* AI Feedback Display */}
         {feedback && (
