@@ -3,8 +3,11 @@ import Header from './components/Header';
 import RequireUser from './components/RequireUser';
 import SessionProvider from './components/SessionProvider';
 import Account from './pages/Account';
+import Application from './pages/Application';
+import Applications from './pages/Applications';
 import Dashboard from './pages/Dashboard';
 import Home from './pages/Home';
+import NewApplication from './pages/NewApplication';
 import NotFound from './pages/NotFound';
 import Privacy from './pages/Privacy';
 import SavedResume from './pages/SavedResume';
@@ -22,6 +25,9 @@ const App = () => (
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/dashboard" element={<RequireUser><Dashboard /></RequireUser>} />
           <Route path="/resumes/:id" element={<RequireUser><SavedResume /></RequireUser>} />
+          <Route path="/applications" element={<RequireUser><Applications /></RequireUser>} />
+          <Route path="/applications/new" element={<RequireUser><NewApplication /></RequireUser>} />
+          <Route path="/applications/:id" element={<RequireUser><Application /></RequireUser>} />
           <Route path="/account" element={<RequireUser><Account /></RequireUser>} />
           <Route path="*" element={<NotFound />} />
         </Routes>

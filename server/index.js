@@ -1,4 +1,5 @@
 import { createApp } from './app.js'
+import { createApplications } from './applications.js'
 import { createAuth } from './auth.js'
 import { migrate, openDatabase } from './database.js'
 import { createClaude } from './providers/claude.js'
@@ -74,5 +75,5 @@ async function createAccounts() {
   const url = env.BETTER_AUTH_URL || env.RENDER_EXTERNAL_URL || 'http://localhost:5173'
   const auth = await createAuth({ db, secret, url, providers: signInProviders })
   await migrate(db)
-  return { auth, signIn, resumes: createResumes(db) }
+  return { auth, signIn, resumes: createResumes(db), applications: createApplications(db) }
 }

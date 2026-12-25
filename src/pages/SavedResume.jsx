@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { request } from '../api';
 import ErrorMessage from '../components/ErrorMessage';
@@ -6,10 +5,9 @@ import ImprovedResume from '../components/ImprovedResume';
 import Page from '../components/Page';
 import Results from '../components/Results';
 import { cleanFeedback, formatDate } from '../feedback';
-import { TEXT_LINK } from '../styles';
+import { SECONDARY, TEXT_LINK } from '../styles';
 import { useLoaded } from '../useLoaded';
-
-const SAVE_DELAY_MS = 600;
+import { useSaveAnswers } from '../useSaveAnswers';
 
 const SavedResume = () => {
   const { id } = useParams();
@@ -30,7 +28,7 @@ const Loaded = ({ resume }) => {
   const { id, fileName, createdAt, improved, answers, canImprove } = resume;
   const navigate = useNavigate();
   const feedback = cleanFeedback(resume.feedback);
-  const { saveError, save } = useSaveAnswers(id);
+  const { saveError, save } = useSaveAnswers(`/api/resumes/${id}/answers`);
 
   return (
     <Page title={fileName}>
@@ -45,41 +43,17 @@ const Loaded = ({ resume }) => {
         />
       )}
       <ErrorMessage>{saveError}</ErrorMessage>
+      {canImprove && (
+        <p className="no-print mt-8 text-center">
+          <Link to={`/applications/new?resume=${id}`} className={`${SECONDARY} inline-block`}>
+            Match this resume to a job
+          </Link>
+        </p>
+      )}
       <BackLink />
     </Page>
   );
 };
-
-/** Saves what the user writes in the blanks shortly after they stop typing, or when they leave the page. */
-function useSaveAnswers(id) {
-  const [saveError, setSaveError] = useState(null);
-  const waiting = useRef(null);
-
-  const flush = useCallback(() => {
-    if (!waiting.current) return;
-    const { timer, answers } = waiting.current;
-    clearTimeout(timer);
-    waiting.current = null;
-    request('PUT', `/api/resumes/${id}/answers`, answers)
-      .then(() => setSaveError(null))
-      .catch(() => setSaveError("We couldn't save what you wrote. Download your resume before leaving this page."));
-  }, [id]);
-
-  useEffect(() => {
-    window.addEventListener('pagehide', flush);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      flush();
-    };
-  }, [flush]);
-
-  const save = (answers) => {
-    clearTimeout(waiting.current?.timer);
-    waiting.current = { answers, timer: setTimeout(flush, SAVE_DELAY_MS) };
-  };
-
-  return { saveError, save };
-}
 
 const BackLink = () => (
   <p className="no-print mt-8">

@@ -12,11 +12,11 @@ const Dashboard = () => {
   const [deleteError, setDeleteError] = useState(null);
 
   const handleDelete = async ({ id, fileName }) => {
-    if (!window.confirm(`Delete the review of "${fileName}"? This can't be undone.`)) return;
+    if (!window.confirm(`Delete "${fileName}" and its review? Applications that used it keep their match and tailored resume. This can't be undone.`)) return;
     setDeleteError(null);
     try {
       await request('DELETE', `/api/resumes/${id}`);
-      setData({ ...data, resumes: data.resumes.filter((resume) => resume.id !== id) });
+      setData(({ resumes }) => ({ resumes: resumes.filter((resume) => resume.id !== id) }));
     } catch (err) {
       setDeleteError(err.message);
     }

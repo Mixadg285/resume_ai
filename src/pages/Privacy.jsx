@@ -25,14 +25,16 @@ const Privacy = () => {
               <ul className="list-disc pl-5 space-y-1">
                 <li>your name, email address and profile picture, from the service you sign in with</li>
                 <li>the file name and text of each resume you check, its review, and your improved version</li>
+                <li>the applications you add, with their job ads, notes, dates and tailored resumes</li>
                 <li>a cookie that keeps you signed in, with the IP address and browser you used</li>
               </ul>
+              <p className="mt-2">When you match a resume to a job, its text and the job ad go to the same AI provider.</p>
               <p className="mt-2">We don't sell this, show it to other visitors, or use it for advertising.</p>
             </Section>
             <Section title="Deleting your data">
               <p>
-                You can delete any saved resume from My resumes, or everything at once from Account. It is removed from
-                our database straight away. Our database provider may keep backups for a short time.
+                You can delete any saved resume or application, or everything at once from Account. It is removed from our
+                database straight away. Deleting a resume keeps the tailored copies in your applications. Our database provider may keep backups for a short time.
               </p>
             </Section>
           </>

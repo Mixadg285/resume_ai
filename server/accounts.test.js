@@ -4,9 +4,11 @@ import http from 'node:http'
 import { after, before, describe, mock, test } from 'node:test'
 import { testUtils } from 'better-auth/plugins'
 import { createApp } from './app.js'
+import { createApplications } from './applications.js'
 import { createAuth } from './auth.js'
 import { migrate, openDatabase } from './database.js'
 import { createResumes } from './resumes.js'
+import { findAddedTerms } from './tasks/match.js'
 
 // Runs the real app with a real Postgres in memory. Only the AI and GitHub are stand-ins.
 const FEEDBACK = { score: 82, summary: 'Good.\0', strengths: ['Clear'], improvements: ['Add metrics'] }
@@ -18,17 +20,37 @@ const IMPROVED = {
   contact: ['a@example.com', '555 010 0000'],
   sections: [{ title: 'Experience', entries: [entry] }],
 }
+const JOB_AD = `Acme is hiring a Senior Developer. ${'You will build websites with React and Kubernetes. '.repeat(3)}`
+const MATCH = {
+  is_job_ad: true,
+  company: 'Acme',
+  role: 'Senior Developer',
+  requirements: [
+    { requirement: 'Software engineering', status: 'met', evidence: 'software  engineer' },
+    { requirement: 'Websites', status: 'met', evidence: 'Built 40 websites' },
+    { requirement: 'Strong TypeScript experience', status: 'met', evidence: 'Sample Candidate' },
+    { requirement: 'Kubernetes', status: 'missing', evidence: 'Kubernetes' },
+  ],
+  keywords: ['websites', 'Sample Candidate', 'GraphQL'],
+}
+const TAILORED = {
+  ...IMPROVED,
+  sections: [
+    { title: 'Summary', entries: [{ ...entry, text: 'Engineer for [write here: number] years.' }] },
+    ...IMPROVED.sections,
+  ],
+}
 const pdf = await readFile(new URL('./fixtures/resume.pdf', import.meta.url))
 const servers = []
 let db, auth, helpers, url, asked
 
 const ask = async (file, task) => {
   asked.push({ file, task })
-  return structuredClone(task.name === 'review' ? { is_resume: true, ...FEEDBACK } : IMPROVED)
+  return structuredClone({ review: { is_resume: true, ...FEEDBACK }, match: MATCH, resume: { ...IMPROVED, summary: 'Engineer for 9 years.' } }[task.name])
 }
 
 async function listen(options = {}) {
-  const accounts = { auth, signIn: ['github'], resumes: createResumes(db) }
+  const accounts = { auth, signIn: ['github'], resumes: createResumes(db), applications: createApplications(db) }
   const server = http.createServer(createApp({ ask, accounts, trustProxy: 1, ...options }))
   servers.push(server)
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -99,7 +121,7 @@ describe('Accounts', () => {
     asked = []
 
     const improved = await call('POST', `/resumes/${id}/improve`, { user })
-    assert.deepEqual(improved.body, { success: true, resume: IMPROVED })
+    assert.deepEqual(improved.body.resume.sections, IMPROVED.sections)
     assert.match(asked[0].file, /Sample Candidate, Software Engineer/)
     assert.match(asked[0].task.instruction, /Add metrics/)
 
@@ -112,7 +134,7 @@ describe('Accounts', () => {
     const { resume } = (await call('GET', `/resumes/${id}`, { user })).body
     assert.equal(resume.fileName, 'résumé.pdf')
     assert.deepEqual(resume.feedback, { ...FEEDBACK, summary: 'Good.' })
-    assert.deepEqual(resume.improved, IMPROVED)
+    assert.deepEqual(resume.improved, improved.body.resume)
     assert.deepEqual(resume.answers, answers)
     assert.equal(resume.sourceText, undefined)
 
@@ -140,6 +162,93 @@ describe('Accounts', () => {
     const headers = { origin: 'https://other.example' }
     assert.equal((await call('DELETE', `/resumes/${id}`, { user: owner, headers })).status, 403)
     assert.equal((await call('GET', `/resumes/${id}`, { user: owner })).status, 200)
+  })
+
+  test('matches a job, tailors the resume and tracks the application', async () => {
+    const user = await signIn('barbara')
+    const resumeId = (await review({ user })).body.id
+    const { id } = (await call('POST', '/applications/match', { user, body: { resumeId, jobAd: JOB_AD } })).body
+    const get = async () => (await call('GET', `/applications/${id}`, { user })).body.application
+
+    const { match, ...details } = await get()
+    assert.equal(details.company, 'Acme')
+    assert.equal(details.resumeName, 'résumé.pdf')
+    // Quotes must be in the resume, and keywords in the ad but not the resume
+    assert.deepEqual(match.requirements.map(({ evidence }) => evidence), ['software  engineer', '', 'Sample Candidate', ''])
+    assert.deepEqual(match.requirements.map(({ status }) => status), ['met', 'partly', 'partly', 'missing'])
+    assert.deepEqual(match.keywords, ['websites'])
+
+    asked = []
+    const { tailored } = (await call('POST', `/applications/${id}/tailor`, { user })).body
+    assert.deepEqual(tailored, { resume: TAILORED, addedTerms: [] })
+    assert.match(asked[0].task.instruction, /Do not claim or hint at them anywhere:\n- Kubernetes/)
+    assert.equal((await call('PUT', `/applications/${id}/answers`, { user, body: { a: 'b' } })).status, 200)
+
+    const changes = { status: 'applied', appliedOn: '2026-12-25', notes: 'Spoke to Sam' }
+    assert.equal((await call('PATCH', `/applications/${id}`, { user, body: changes })).status, 200)
+    for (const body of [{}, { status: 'other' }, { appliedOn: 'today' }, { user_id: 'x' }, { role: '' }]) {
+      assert.equal((await call('PATCH', `/applications/${id}`, { user, body })).status, 400)
+    }
+    const [listed] = (await call('GET', '/applications', { user })).body.applications
+    assert.deepEqual(listed.requirements, { met: 1, total: 4 })
+    assert.equal(listed.appliedOn, '2026-12-25')
+    assert.equal(listed.isTailored, true)
+
+    // Deleting the resume keeps the application, but it can't be tailored again
+    await call('DELETE', `/resumes/${resumeId}`, { user })
+    const kept = await get()
+    assert.equal(kept.resumeId, null)
+    assert.deepEqual(kept.tailored.resume, TAILORED)
+    assert.deepEqual(kept.answers, { a: 'b' })
+    assert.equal((await call('POST', `/applications/${id}/tailor`, { user })).status, 404)
+
+    assert.equal((await call('DELETE', `/applications/${id}`, { user })).status, 200)
+    assert.equal((await call('GET', `/applications/${id}`, { user })).status, 404)
+  })
+
+  test('tells the AI about facts added in the blanks', async () => {
+    const user = await signIn('margaret')
+    const { id: resumeId } = (await review({ user })).body
+    await call('POST', `/resumes/${resumeId}/improve`, { user })
+    const bullets = ['Served [write here: users]']
+    const improved = { ...IMPROVED, sections: [{ title: 'Experience', entries: [{ ...entry, bullets }] }] }
+    await createResumes(db).saveImproved(user.id, resumeId, improved)
+    await call('PUT', `/resumes/${resumeId}/answers`, {
+      user,
+      body: { '.sections.0.entries.0.bullets.0:1': '900 users' },
+    })
+    asked = []
+    await call('POST', '/applications/match', { user, body: { resumeId, jobAd: JOB_AD } })
+    assert.match(asked[0].file, /Added by the candidate:\nServed 900 users$/)
+  })
+
+  test('tracks applications without a job ad, and keeps them private', async () => {
+    const owner = await signIn('edsger')
+    const other = await signIn('eve')
+    const body = { company: 'Example Ltd', role: 'Tester' }
+    const { id } = (await call('POST', '/applications', { user: owner, body })).body
+    assert.equal((await call('POST', '/applications', { user: owner, body: { company: ' ', role: 'x' } })).status, 400)
+    assert.equal((await call('POST', `/applications/${id}/tailor`, { user: owner })).status, 404)
+
+    for (const [method, path, data] of [
+      ['GET', ''],
+      ['PATCH', '', { notes: 'x' }],
+      ['POST', '/tailor'],
+      ['PUT', '/answers', {}],
+      ['DELETE', ''],
+    ]) {
+      assert.equal((await call(method, `/applications/${id}${path}`, { user: other, body: data })).status, 404)
+      assert.equal((await call(method, `/applications/${id}${path}`, { body: data })).status, 401)
+    }
+    const resumeId = (await review({ user: owner })).body.id
+    assert.equal((await call('POST', '/applications/match', { user: other, body: { resumeId, jobAd: JOB_AD } })).status, 404)
+    assert.equal((await call('POST', '/applications/match', { user: owner, body: { resumeId, jobAd: 'short' } })).status, 400)
+  })
+
+  test('spots names that a tailored resume took from the job ad', () => {
+    const ad = 'We use React, Kubernetes, C# and AWS. Experience with GraphQL is a plus. Build things in Go.'
+    const tailored = { text: 'Experience with react, kubernetes and C#. [write here: AWS]', bullets: ['Build things'] }
+    assert.deepEqual(findAddedTerms(tailored, 'Used React daily.', ad), ['Kubernetes', 'C#'])
   })
 
   test('gives signed-in people their own, higher limit', async () => {
@@ -192,6 +301,7 @@ describe('Accounts', () => {
 
     const user = { cookie: cookies(callback) }
     assert.ok((await review({ user })).body.id)
+    assert.ok((await call('POST', '/applications', { user, body: { company: 'A', role: 'B' } })).body.id)
     const [account] = await db.selectFrom('account').selectAll().where('accountId', '=', '42').execute()
     assert.notEqual(account.accessToken, 'github-token')
 
@@ -201,7 +311,7 @@ describe('Accounts', () => {
       body: '{}',
     })
     assert.equal(removed.status, 200)
-    for (const [table, column] of [['resume', 'user_id'], ['session', 'userId'], ['account', 'userId']]) {
+    for (const [table, column] of [['resume', 'user_id'], ['application', 'user_id'], ['session', 'userId'], ['account', 'userId']]) {
       const rows = await db.selectFrom(table).selectAll().where(column, '=', account.userId).execute()
       assert.deepEqual(rows, [], table)
     }

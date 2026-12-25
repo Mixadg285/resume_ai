@@ -1,7 +1,7 @@
 import { splitBlanks } from '../resume';
 
 /** The resume as it will look on paper, with a text box in place of each blank. */
-const ResumeSheet = ({ resume, answers, onAnswer }) => {
+const ResumeSheet = ({ title: label, resume, answers, onAnswer }) => {
   const { name, headline, contact, sections } = resume;
 
   // Keys must match the ones listBlanks and fillBlanks use
@@ -16,7 +16,7 @@ const ResumeSheet = ({ resume, answers, onAnswer }) => {
 
   return (
     <article
-      aria-label="Improved resume"
+      aria-label={label}
       className="resume-sheet bg-white text-black border border-slate-300 shadow-md p-5 sm:p-10 text-[15px] leading-normal break-words print:border-0 print:shadow-none print:p-0 print:text-[10.5pt]"
     >
       <header className="text-center">

@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto'
+import { clean, own, toJson } from './database.js'
 
 const MAX_LISTED = 100
 
 /** Stores reviewed resumes. Every method takes the user's ID, so people can only reach their own. */
 export function createResumes(db) {
-  const own = (query, userId, id) => query.where('user_id', '=', userId).where('id', '=', id)
-
   return {
     async add(userId, { fileName, sourceText, feedback }) {
       const id = randomUUID()
@@ -76,7 +75,3 @@ export function createResumes(db) {
     },
   }
 }
-
-// Postgres can't store null characters, which some PDFs contain
-const clean = (text) => text.replaceAll('\0', '')
-const toJson = (value) => JSON.stringify(value, (key, item) => (typeof item === 'string' ? clean(item) : item))

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { request } from './api';
 
-/** Loads data from the backend: { data, error, setData }. Both data and error are null while loading. */
+/** Loads data from the backend: { data, error, setData }, where setData takes a function from old to new data. Both data and error are null while loading. */
 export function useLoaded(path) {
   const [state, setState] = useState({ data: null, error: null });
 
@@ -15,5 +15,5 @@ export function useLoaded(path) {
     };
   }, [path]);
 
-  return { ...state, setData: (data) => setState({ data, error: null }) };
+  return { ...state, setData: (update) => setState(({ data }) => ({ data: update(data), error: null })) };
 }

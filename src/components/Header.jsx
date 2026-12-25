@@ -20,6 +20,9 @@ const Header = () => {
                 <NavLink to="/dashboard" className={navClass}>
                   My resumes
                 </NavLink>
+                <NavLink to="/applications" className={navClass}>
+                  Applications
+                </NavLink>
                 <NavLink to="/account" className={navClass}>
                   Account
                 </NavLink>

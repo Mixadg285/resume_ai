@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cleanResume, fileNameFor, fillBlanks, listBlanks } from './resume.js'
+import { cleanResume, fileNameFor, fillBlanks, listAnsweredLines, listBlanks } from './resume.js'
 import { createDocx } from './docx.js'
 
 const entry = { title: '', subtitle: '', dates: '', text: '', bullets: [] }
@@ -34,10 +34,14 @@ test('finds and fills blanks', () => {
   const filled = fillBlanks(resume, { [blanks[1].key]: ' 500 users ', [blanks[2].key]: ' ' })
   assert.equal(filled.sections[0].entries[0].bullets[0], 'Served 500 users in [write here]')
   assert.equal(filled.contact[0], '[write here: email]')
+
+  assert.deepEqual(listAnsweredLines(resume, { [blanks[1].key]: '500 users' }), ['Served 500 users in'])
+  assert.deepEqual(listAnsweredLines(resume, {}), [])
 })
 
 test('makes safe file names', () => {
   assert.equal(fileNameFor({ name: 'Zoë O/Brien' }), 'Zoë O Brien Resume')
+  assert.equal(fileNameFor({ name: 'Zoë' }, 'A/B Ltd.'), 'Zoë Resume A B Ltd')
   assert.equal(fileNameFor({ name: '[write here: name]' }), 'My Resume')
 })
 

@@ -58,5 +58,18 @@ export const fillBlanks = (resume, answers) =>
   );
 
 /** A safe file name, without an extension. */
-export const fileNameFor = ({ name }) =>
-  `${name.replace(BLANK, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || 'My'} Resume`;
+export const fileNameFor = ({ name }, suffix = '') =>
+  [toFileName(name.replace(BLANK, '')) || 'My', 'Resume', toFileName(suffix)].filter(Boolean).join(' ');
+
+const toFileName = (text) => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** The lines in which the visitor filled in a blank, without any blanks still left. */
+export function listAnsweredLines(resume, answers) {
+  const lines = [];
+  mapText(resume, (text, key) => {
+    const parts = splitBlanks(text, key);
+    if (!parts.some((part) => answers[part.key]?.trim())) return;
+    lines.push(parts.map((part) => (typeof part === 'string' ? part : (answers[part.key]?.trim() ?? ''))).join('').trim());
+  });
+  return lines;
+}

@@ -22,7 +22,7 @@ const Account = () => {
   };
 
   const handleDelete = () => {
-    if (!window.confirm("Delete your account and every saved resume? This can't be undone.")) return;
+    if (!window.confirm("Delete your account, every saved resume and every application? This can't be undone.")) return;
     leave(() => authClient.deleteUser(), "We couldn't delete your account. Please try again.");
   };
 
@@ -42,7 +42,7 @@ const Account = () => {
       </div>
       <div className={`${CARD} mt-4`}>
         <h2 className="text-lg font-semibold text-slate-900">Delete account</h2>
-        <p className="mt-2 mb-5 text-slate-700">This permanently deletes your account, reviews and improved resumes.</p>
+        <p className="mt-2 mb-5 text-slate-700">This permanently deletes your account, resumes, reviews and applications.</p>
         <button type="button" disabled={isBusy} onClick={handleDelete} className={DANGER}>
           Delete my account
         </button>

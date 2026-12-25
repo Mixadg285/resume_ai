@@ -33,3 +33,6 @@ export function feedbackToText({ score, summary, strengths, improvements }) {
 }
 
 export const formatDate = (date) => new Date(date).toLocaleDateString(undefined, { dateStyle: 'medium' });
+
+/** Formats a YYYY-MM-DD day, which must not shift with the time zone. */
+export const formatDay = (day) => formatDate(`${day}T00:00`);

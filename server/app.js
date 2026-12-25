@@ -7,19 +7,20 @@ import { z } from 'zod'
 import { CLIENT_IP_HEADER } from './auth.js'
 import { readText } from './document.js'
 import { HttpError } from './errors.js'
-import { improveResume } from './tasks/improve.js'
+import { applicationRoutes } from './routes/applications.js'
+import { resumeRoutes } from './routes/resumes.js'
+import { improveResume } from './tasks/rewrite.js'
 import { reviewResume } from './tasks/review.js'
 
 const MAX_FILE_MB = 5
 const Improvements = z.array(z.string().max(1000)).min(1).max(10)
-const Answers = z.record(z.string().max(200), z.string().max(1000)).refine((answers) => Object.keys(answers).length <= 200)
 const FRONTEND = fileURLToPath(new URL('../dist', import.meta.url))
 
 /**
  * @param {object} options
  * @param {(file: Buffer | string, task: object) => Promise<object>} options.ask Asks an AI provider to do a task with a file
  * @param {string} options.privacyNote Tells visitors where their resume goes
- * @param {object} [options.accounts] Lets visitors sign in and save resumes: { auth, signIn, resumes }
+ * @param {object} [options.accounts] Lets visitors sign in and save resumes: { auth, signIn, resumes, applications }
  * @param {number} [options.dailyLimit] AI requests allowed per visitor per day. No limit if unset
  * @param {number} [options.guestLimit] The same, for visitors who could sign in but haven't
  * @param {number} [options.trustProxy] Number of proxies in front of the app, to find visitors' IP addresses
@@ -63,7 +64,11 @@ export function createApp({ ask, privacyNote, accounts, dailyLimit, guestLimit =
     res.json({ success: true, resume: await improveResume(ask, req.file.buffer, improvements) })
   })
 
-  if (accounts) app.use('/api/resumes', savedResumes({ ask, accounts, limit }))
+  if (accounts) {
+    const signedIn = [requireSameOrigin, findUser(accounts), requireUser]
+    app.use('/api/resumes', signedIn, resumeRoutes({ ask, limit, ...accounts }))
+    app.use('/api/applications', signedIn, applicationRoutes({ ask, limit, ...accounts }))
+  }
 
   app.use('/api', () => {
     throw new HttpError(404, 'Not found.')
@@ -89,55 +94,10 @@ export function createApp({ ask, privacyNote, accounts, dailyLimit, guestLimit =
   return app
 }
 
-/** Routes for a signed-in user's own resumes. */
-function savedResumes({ ask, accounts, limit }) {
-  const { resumes } = accounts
-  const router = express.Router()
-  router.use(requireSameOrigin, findUser(accounts), (req, res, next) => {
-    if (!req.user) throw new HttpError(401, 'Please sign in first.')
-    next()
-  })
-  router.param('id', (req, res, next, id) => {
-    if (!z.uuid().safeParse(id).success) throw notFound()
-    next()
-  })
-
-  router.get('/', async (req, res) => {
-    res.json({ success: true, resumes: await resumes.list(req.user.id) })
-  })
-
-  router.get('/:id', async (req, res) => {
-    const resume = await resumes.get(req.user.id, req.params.id)
-    if (!resume) throw notFound()
-    const { sourceText, ...rest } = resume
-    res.json({ success: true, resume: { ...rest, canImprove: Boolean(sourceText) } })
-  })
-
-  router.post('/:id/improve', limit, async (req, res) => {
-    const resume = await resumes.get(req.user.id, req.params.id)
-    if (!resume) throw notFound()
-    if (!resume.sourceText) throw new HttpError(422, "We couldn't read the text of this file, so we can't rewrite it.")
-    const improved = await improveResume(ask, resume.sourceText, resume.feedback.improvements)
-    await resumes.saveImproved(req.user.id, resume.id, improved)
-    res.json({ success: true, resume: improved })
-  })
-
-  router.put('/:id/answers', express.json({ limit: '300kb' }), async (req, res) => {
-    const answers = Answers.safeParse(req.body)
-    if (!answers.success) throw new HttpError(400, 'Those answers were not valid.')
-    if (!(await resumes.saveAnswers(req.user.id, req.params.id, answers.data))) throw notFound()
-    res.json({ success: true })
-  })
-
-  router.delete('/:id', async (req, res) => {
-    if (!(await resumes.remove(req.user.id, req.params.id))) throw notFound()
-    res.json({ success: true })
-  })
-
-  return router
+function requireUser(req, res, next) {
+  if (!req.user) throw new HttpError(401, 'Please sign in first.')
+  next()
 }
-
-const notFound = () => new HttpError(404, "We couldn't find this resume. It may have been deleted.")
 
 /** Sets req.user if the visitor is signed in. */
 function findUser(accounts) {

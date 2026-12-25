@@ -1,6 +1,6 @@
 # AI Resume Checker
 
-A web app that reviews your resume with AI, giving it a score, a summary, its strengths and areas for improvement. It can also write an improved version to download. Visitors can sign in to save their resumes.
+A web app that reviews your resume with AI, giving it a score, a summary, its strengths and areas for improvement. It can also write an improved version to download. Visitors can sign in to save their resumes, match them to job ads, create tailored versions and track their applications.
 
 Built with React, Vite and Tailwind CSS, with an Express backend, Postgres and [Better Auth](https://www.better-auth.com). Reviews run on your own computer with Ollama by default, or with Groq or Claude.
 
@@ -64,6 +64,18 @@ Uploaded files are never saved. For signed-in visitors, the resume's text, revie
 | `POST /api/resumes/:id/improve` | Create or replace its improved version |
 | `PUT /api/resumes/:id/answers` | Save what you wrote in the blanks |
 | `DELETE /api/resumes/:id` | Delete it |
+| `GET /api/applications` | List your job applications |
+| `POST /api/applications` | Track one, given a `company` and `role` |
+| `POST /api/applications/match` | Compare a resume (`resumeId`) with a `jobAd`, and track it |
+| `GET`, `PATCH` or `DELETE /api/applications/:id` | Get, change or delete one |
+| `POST /api/applications/:id/tailor` | Create or replace its tailored resume |
+| `PUT /api/applications/:id/answers` | Save what you wrote in the blanks |
+
+Matching and tailoring follow the same rule as rewrites: nothing made up.
+
+- A requirement only counts as met if the AI quotes words that really are in the resume and mention it.
+- Requirements the resume doesn't show are passed on as things not to claim.
+- Tools and other names that a tailored resume takes from the job ad, but the original doesn't mention, are pointed out to the user.
 
 ## Accounts
 
@@ -119,7 +131,7 @@ AI models make mistakes, especially small local ones, so treat reviews as sugges
 Good to know:
 
 - The free service sleeps after 15 minutes without visitors, and takes about a minute to wake up.
-- Each visitor can make 10 AI requests a day (`DAILY_LIMIT`). A review and a rewrite count as one each. Once accounts are on, guests get 4 (`GUEST_DAILY_LIMIT`). Counts reset when the service restarts or sleeps.
+- Each visitor can make 10 AI requests a day (`DAILY_LIMIT`). Each review, rewrite, match and tailored resume counts as one. Once accounts are on, guests get 4 (`GUEST_DAILY_LIMIT`). Counts reset when the service restarts or sleeps.
 - Guests are told apart by IP address, which depends on `TRUST_PROXY` matching the number of proxies Render uses. To check it, use up the limit on one network and confirm that another network can still upload.
 - If you switch to a paid AI model, also set a spending limit with the provider.
 
