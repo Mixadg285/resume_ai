@@ -259,7 +259,7 @@ describe('App', () => {
   test('tells visitors where resumes go', async () => {
     const url = await listen(createApp({ ask, privacyNote: 'Sent to Example.' }))
     const res = await fetch(`${url}/api/config`)
-    assert.deepEqual(await res.json(), { privacyNote: 'Sent to Example.' })
+    assert.deepEqual(await res.json(), { privacyNote: 'Sent to Example.', signIn: [] })
   })
 })
 

@@ -31,3 +31,5 @@ export function feedbackToText({ score, summary, strengths, improvements }) {
     ['Areas for improvement', ...improvements.map((item, i) => `${i + 1}. ${item}`)].join('\n'),
   ].join('\n\n');
 }
+
+export const formatDate = (date) => new Date(date).toLocaleDateString(undefined, { dateStyle: 'medium' });

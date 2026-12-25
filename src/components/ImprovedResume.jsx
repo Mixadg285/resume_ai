@@ -1,31 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
-import { postResume } from '../api';
 import { cleanResume, fileNameFor, fillBlanks, listBlanks } from '../resume';
+import { PRIMARY } from '../styles';
+import ErrorMessage from './ErrorMessage';
 import ResumeSheet from './ResumeSheet';
 
-const PRIMARY =
-  'bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-500 disabled:cursor-wait text-white font-medium py-3 px-6 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600';
-
-const ImprovedResume = ({ file, improvements }) => {
-  const [resume, setResume] = useState(null);
-  const [answers, setAnswers] = useState({});
+/**
+ * Creates an improved resume with onCreate, or shows a saved one.
+ * onAnswersChange is called with everything written in the blanks.
+ */
+const ImprovedResume = ({ saved, savedAnswers = {}, onCreate, onAnswersChange }) => {
+  const [resume, setResume] = useState(() => (saved ? cleanResume(saved) : null));
+  const [answers, setAnswers] = useState(savedAnswers);
+  const [isNew, setIsNew] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const headingRef = useRef(null);
 
   // Bring the new resume into view, and have screen readers announce it
   useEffect(() => {
-    if (!resume) return;
+    if (!isNew) return;
     headingRef.current.focus({ preventScroll: true });
     headingRef.current.scrollIntoView();
-  }, [resume]);
+  }, [isNew]);
 
   const handleCreate = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await postResume('/api/improve', file, { improvements: JSON.stringify(improvements) });
-      setResume(cleanResume(data.resume));
+      setResume(cleanResume(await onCreate()));
+      setIsNew(true);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -59,11 +62,11 @@ const ImprovedResume = ({ file, improvements }) => {
     window.print();
   };
 
-  const errorMessage = error && (
-    <p role="alert" className="mt-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-red-800">
-      {error}
-    </p>
-  );
+  const handleAnswer = (key, value) => {
+    const updated = { ...answers, [key]: value };
+    setAnswers(updated);
+    onAnswersChange?.(updated);
+  };
 
   if (!resume) {
     return (
@@ -78,7 +81,7 @@ const ImprovedResume = ({ file, improvements }) => {
         <p role="status" className="mt-3 text-sm text-slate-600">
           {isLoading && 'This can take up to a minute when the site is busy.'}
         </p>
-        {errorMessage}
+        <ErrorMessage>{error}</ErrorMessage>
       </section>
     );
   }
@@ -102,7 +105,7 @@ const ImprovedResume = ({ file, improvements }) => {
       <ResumeSheet
         resume={resume}
         answers={answers}
-        onAnswer={(key, value) => setAnswers((current) => ({ ...current, [key]: value }))}
+        onAnswer={handleAnswer}
       />
 
       <div className="no-print mt-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 text-center">
@@ -122,7 +125,7 @@ const ImprovedResume = ({ file, improvements }) => {
           </button>
         </div>
         <p className="mt-3 text-sm text-slate-600">For a PDF, choose "Save as PDF" in the print window.</p>
-        {errorMessage}
+        <ErrorMessage>{error}</ErrorMessage>
       </div>
     </section>
   );

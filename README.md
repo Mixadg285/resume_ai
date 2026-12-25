@@ -1,8 +1,8 @@
 # AI Resume Checker
 
-A web app that reviews your resume with AI, giving it a score, a summary, its strengths and areas for improvement.
+A web app that reviews your resume with AI, giving it a score, a summary, its strengths and areas for improvement. It can also write an improved version to download. Visitors can sign in to save their resumes.
 
-Built with React, Vite and Tailwind CSS, with an Express backend. Reviews run on your own computer with Ollama by default, or with Groq or Claude.
+Built with React, Vite and Tailwind CSS, with an Express backend, Postgres and [Better Auth](https://www.better-auth.com). Reviews run on your own computer with Ollama by default, or with Groq or Claude.
 
 ## Getting started
 
@@ -55,7 +55,37 @@ The frontend sends the file to `POST /api/review` as `multipart/form-data`, in t
 
 If something goes wrong, the backend responds with `{ "success": false, "error": "..." }`.
 
-The backend doesn't save resumes.
+Uploaded files are never saved. For signed-in visitors, the resume's text, review and improved version are saved to the database, and `/api/review` also responds with the `id` of the saved resume:
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/resumes` | List your saved resumes |
+| `GET /api/resumes/:id` | Get one |
+| `POST /api/resumes/:id/improve` | Create or replace its improved version |
+| `PUT /api/resumes/:id/answers` | Save what you wrote in the blanks |
+| `DELETE /api/resumes/:id` | Delete it |
+
+## Accounts
+
+Accounts are optional. Without the settings below, the site works for guests only.
+
+1. **Create a sign-in app** with GitHub, Google or both:
+
+   | | GitHub | Google |
+   | --- | --- | --- |
+   | Where | [New OAuth app](https://github.com/settings/applications/new) | [Google Cloud credentials](https://console.cloud.google.com/apis/credentials), type "Web application" |
+   | Homepage URL or JavaScript origin | `http://localhost:5173` | `http://localhost:5173` |
+   | Callback or redirect URL | `http://localhost:5173/api/auth/callback/github` | `http://localhost:5173/api/auth/callback/google` |
+
+2. **Add the settings** to `.env`: the client ID and secret (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, or the same with `GOOGLE_`), and a `BETTER_AUTH_SECRET`, which you can create with:
+
+   ```bash
+   node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+   ```
+
+3. **Restart the backend.** It creates the database tables itself. Without `DATABASE_URL`, it uses a local database in the `.data` folder, so there's nothing to install.
+
+For the live site, also create a Postgres database, such as a free one at [Neon](https://neon.com), and set `DATABASE_URL` to its connection string. Use a separate GitHub app for the live address. For Google, add the live address to the same app, and publish it so that anyone can sign in.
 
 ## Choosing the AI model
 
@@ -84,13 +114,13 @@ AI models make mistakes, especially small local ones, so treat reviews as sugges
 
 1. Push this repository to GitHub.
 2. In the [Render Dashboard](https://dashboard.render.com), choose **New > Blueprint** and select the repository.
-3. Enter your Groq key when asked for `GROQ_API_KEY`.
+3. Enter your Groq key when asked for `GROQ_API_KEY`. The account settings can stay empty until you want [accounts](#accounts).
 
 Good to know:
 
 - The free service sleeps after 15 minutes without visitors, and takes about a minute to wake up.
-- Each visitor can make 10 AI requests a day (`DAILY_LIMIT`). A review and a rewrite count as one each. Counts reset when the service restarts or sleeps.
-- Visitors are told apart by IP address, which depends on `TRUST_PROXY` matching the number of proxies Render uses. To check it, use up the limit on one network and confirm that another network can still upload.
+- Each visitor can make 10 AI requests a day (`DAILY_LIMIT`). A review and a rewrite count as one each. Once accounts are on, guests get 4 (`GUEST_DAILY_LIMIT`). Counts reset when the service restarts or sleeps.
+- Guests are told apart by IP address, which depends on `TRUST_PROXY` matching the number of proxies Render uses. To check it, use up the limit on one network and confirm that another network can still upload.
 - If you switch to a paid AI model, also set a spending limit with the provider.
 
 ## Scripts

@@ -1,24 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { feedbackToText, getBand } from '../feedback';
+import { CARD, PRIMARY, SECONDARY } from '../styles';
 import ScoreRing from './ScoreRing';
-
-const CARD = 'bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8';
-const BUTTON =
-  'flex-1 font-medium py-3 px-6 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600';
 
 const COPY_LABELS = { idle: 'Copy feedback', copied: 'Copied', failed: "Couldn't copy" };
 
-const Results = ({ feedback, onReset }) => {
+const Results = ({ feedback, onReset, isNew = false }) => {
   const { score, summary, strengths, improvements } = feedback;
   const { label, color } = getBand(score);
   const headingRef = useRef(null);
   const [copyState, setCopyState] = useState('idle');
 
-  // Bring the results into view, and have screen readers announce them
+  // Bring new results into view, and have screen readers announce them
   useEffect(() => {
+    if (!isNew) return;
     headingRef.current.focus({ preventScroll: true });
     headingRef.current.closest('section').scrollIntoView();
-  }, []);
+  }, [isNew]);
 
   const handleCopy = async () => {
     try {
@@ -73,13 +71,13 @@ const Results = ({ feedback, onReset }) => {
       )}
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <button type="button" onClick={handleCopy} className={`${BUTTON} bg-white border-slate-300 hover:bg-slate-100`}>
+        <button type="button" onClick={handleCopy} className={`${SECONDARY} flex-1`}>
           <span aria-live="polite">{COPY_LABELS[copyState]}</span>
         </button>
         <button
           type="button"
           onClick={onReset}
-          className={`${BUTTON} bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700`}
+          className={`${PRIMARY} flex-1`}
         >
           Review another resume
         </button>

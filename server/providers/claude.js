@@ -39,8 +39,8 @@ export function createClaude({ client = new Anthropic({ timeout: 120_000 }) } = 
 }
 
 // Claude reads PDFs directly, including their layout and scanned pages
-async function toSource(buffer) {
-  return detectType(buffer) === 'pdf'
-    ? { type: 'base64', media_type: 'application/pdf', data: buffer.toString('base64') }
-    : { type: 'text', media_type: 'text/plain', data: await readText(buffer, MAX_TEXT_LENGTH) }
+async function toSource(file) {
+  return typeof file !== 'string' && detectType(file) === 'pdf'
+    ? { type: 'base64', media_type: 'application/pdf', data: file.toString('base64') }
+    : { type: 'text', media_type: 'text/plain', data: await readText(file, MAX_TEXT_LENGTH) }
 }
