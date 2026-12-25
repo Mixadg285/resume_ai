@@ -6,6 +6,7 @@ import ErrorMessage from '../components/ErrorMessage';
 import ImprovedResume from '../components/ImprovedResume';
 import MatchResult from '../components/MatchResult';
 import Page from '../components/Page';
+import SideBySide from '../components/SideBySide';
 import StatusSelect from '../components/StatusSelect';
 import { CARD, DANGER, INPUT, LABEL, PRIMARY, TEXT_LINK } from '../styles';
 import { useLoaded } from '../useLoaded';
@@ -45,42 +46,60 @@ const Loaded = ({ application }) => {
     }
   };
 
-  return (
-    <Page title={describeJob(details)}>
-      {match && <MatchResult match={match} />}
-      {match && (tailored || resumeId) && (
-        <ImprovedResume
-          saved={tailored?.resume}
-          savedAnswers={answers}
-          onCreate={async () => {
-            const result = await request('POST', `${path}/tailor`);
-            setAddedTerms(result.tailored.addedTerms);
-            return result.tailored.resume;
-          }}
-          onAnswersChange={save}
-          offerTitle="Want a resume tailored to this job?"
-          offerText="We'll bring your most relevant experience forward, using only what's in your resume and what you've added to its blanks."
-          offerButton="Create tailored resume"
-          title="Your tailored resume"
-          fileSuffix={details.company}
-        >
-          {addedTerms.length > 0 && (
-            <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
-              <strong>Check these words:</strong> {addedTerms.join(', ')}. They're in the job ad but not in your resume, so
-              remove them in Word unless they're true for you.
-            </p>
-          )}
-        </ImprovedResume>
-      )}
-      <ErrorMessage>{saveError}</ErrorMessage>
-
+  const hasResume = match && (tailored || resumeId);
+  const tracking = (
+    <>
       <Details path={path} details={details} onSaved={setDetails} />
 
       {jobAd && (
         <details className={`${CARD} no-print mt-4`}>
-          <summary className="cursor-pointer font-semibold text-slate-900">Job ad</summary>
-          <p className="mt-4 whitespace-pre-line break-words text-slate-700">{jobAd}</p>
+          <summary className="cursor-pointer font-semibold">Job ad</summary>
+          <p className="mt-4 whitespace-pre-line break-words text-moss">{jobAd}</p>
         </details>
+      )}
+    </>
+  );
+
+  return (
+    <Page title={describeJob(details)}>
+      {hasResume ? (
+        <SideBySide
+          feedback={<MatchResult match={match} />}
+          resume={
+            <>
+              <ImprovedResume
+                saved={tailored?.resume}
+                savedAnswers={answers}
+                onCreate={async () => {
+                  const result = await request('POST', `${path}/tailor`);
+                  setAddedTerms(result.tailored.addedTerms);
+                  return result.tailored.resume;
+                }}
+                onAnswersChange={save}
+                offerTitle="Want a resume tailored to this job?"
+                offerText="We'll bring your most relevant experience forward, using only what's in your resume and what you've added to its blanks."
+                offerButton="Create tailored resume"
+                title="Your tailored resume"
+                fileSuffix={details.company}
+              >
+                {addedTerms.length > 0 && (
+                  <p className="mt-3 bg-marker px-4 py-3">
+                    <strong>Check these words:</strong> {addedTerms.join(', ')}. They're in the job ad but not in your resume, so
+                    remove them in Word unless they're true for you.
+                  </p>
+                )}
+              </ImprovedResume>
+              <ErrorMessage>{saveError}</ErrorMessage>
+            </>
+          }
+        >
+          {tracking}
+        </SideBySide>
+      ) : (
+        <div className="max-w-4xl space-y-6">
+          {match && <MatchResult match={match} />}
+          {tracking}
+        </div>
       )}
 
       <div className="no-print mt-8 flex flex-wrap items-center justify-between gap-4">
@@ -140,9 +159,9 @@ const Details = ({ path, details, onSaved }) => {
   );
 
   return (
-    <form onSubmit={handleSubmit} className={`${CARD} no-print mt-4 space-y-4`}>
-      <h2 className="text-xl font-bold text-slate-900">Track this application</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className={`${CARD} no-print space-y-4`}>
+      <h2 className="text-xl font-bold">Track this application</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:max-xl:grid-cols-1">
         {input('role', 'Role', { required: true, maxLength: 200 })}
         {input('company', 'Company', { maxLength: 200 })}
         <div>
@@ -173,7 +192,7 @@ const Details = ({ path, details, onSaved }) => {
         <button type="submit" className={PRIMARY}>
           Save
         </button>
-        <p role="status" className="text-slate-600">
+        <p role="status" className="text-moss">
           {state.message}
         </p>
       </div>

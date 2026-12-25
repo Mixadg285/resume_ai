@@ -32,7 +32,7 @@ const SignIn = () => {
   return (
     <Page title="Sign in">
       <div className={CARD}>
-        <p className="mb-6 text-slate-700 leading-relaxed">
+        <p className="mb-6 text-moss leading-relaxed">
           Sign in to save your reviews and improved resumes. There's no password to remember, and your account is created
           the first time.
         </p>
@@ -50,7 +50,7 @@ const SignIn = () => {
           ))}
         </div>
         <ErrorMessage>{error}</ErrorMessage>
-        <p className="mt-6 text-sm text-slate-600">
+        <p className="mt-6 text-sm text-moss">
           We receive your name, email address and profile picture. See{' '}
           <Link to="/privacy" className={TEXT_LINK}>
             how we handle your data

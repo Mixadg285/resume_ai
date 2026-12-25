@@ -1,6 +1,6 @@
 const BANDS = [
-  { min: 90, label: 'Ready to send', color: 'text-emerald-700' },
-  { min: 70, label: 'Strong, with small fixes needed', color: 'text-indigo-600' },
+  { min: 90, label: 'Ready to send', color: 'text-leaf-700' },
+  { min: 70, label: 'Strong, with small fixes needed', color: 'text-leaf-700' },
   { min: 50, label: 'Good start, with clear gaps to fill', color: 'text-amber-700' },
   { min: 0, label: 'Needs substantial rework', color: 'text-red-700' },
 ];

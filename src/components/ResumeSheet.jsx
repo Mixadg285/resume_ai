@@ -1,4 +1,5 @@
 import { splitBlanks } from '../resume';
+import Blank from './Blank';
 
 /** The resume as it will look on paper, with a text box in place of each blank. */
 const ResumeSheet = ({ title: label, resume, answers, onAnswer }) => {
@@ -10,14 +11,21 @@ const ResumeSheet = ({ title: label, resume, answers, onAnswer }) => {
       typeof part === 'string' ? (
         part
       ) : (
-        <Blank key={i} blank={part} value={answers[part.key] ?? ''} onChange={(value) => onAnswer(part.key, value)} />
+        <Blank
+          key={i}
+          label={part.label}
+          placeholder={part.placeholder}
+          value={answers[part.key] ?? ''}
+          onChange={(value) => onAnswer(part.key, value)}
+          className="font-normal"
+        />
       ),
     );
 
   return (
     <article
       aria-label={label}
-      className="resume-sheet bg-white text-black border border-slate-300 shadow-md p-5 sm:p-10 text-[15px] leading-normal break-words print:border-0 print:shadow-none print:p-0 print:text-[10.5pt]"
+      className="resume-sheet bg-white text-black p-5 sm:p-10 text-[15px] leading-normal break-words print:p-0 print:text-[10.5pt]"
     >
       <header className="text-center">
         <h3 className="text-2xl font-bold">{show(name, '.name')}</h3>
@@ -33,7 +41,7 @@ const ResumeSheet = ({ title: label, resume, answers, onAnswer }) => {
 
       {sections.map(({ title, entries }, s) => (
         <section key={s} className="mt-5">
-          <h4 className="mb-2 border-b border-slate-400 text-lg font-bold text-slate-800 break-after-avoid">
+          <h4 className="mb-2 border-b border-line text-lg font-bold break-after-avoid">
             {show(title, `.sections.${s}.title`)}
           </h4>
           {entries.map((entry, e) => {
@@ -68,22 +76,5 @@ const ResumeSheet = ({ title: label, resume, answers, onAnswer }) => {
     </article>
   );
 };
-
-const Blank = ({ blank, value, onChange }) => (
-  <>
-    <input
-      type="text"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      placeholder={blank.placeholder}
-      aria-label={`Write here: ${blank.label}`}
-      size={Math.max(value.length || blank.placeholder.length, 6)}
-      className={`print:hidden max-w-full field-sizing-content rounded px-1 font-normal placeholder:text-amber-900 focus:outline-2 focus:outline-indigo-600 ${
-        value.trim() ? 'bg-emerald-50' : 'bg-amber-100'
-      }`}
-    />
-    <span className="hidden print:inline">{value.trim() || blank.placeholder}</span>
-  </>
-);
 
 export default ResumeSheet;

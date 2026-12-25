@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cleanResume, fileNameFor, fillBlanks, listBlanks } from '../resume';
-import { PRIMARY } from '../styles';
+import { CARD, LEAF_CARD, PRIMARY } from '../styles';
 import ErrorMessage from './ErrorMessage';
 import ResumeSheet from './ResumeSheet';
 
@@ -81,13 +81,13 @@ const ImprovedResume = ({
 
   if (!resume) {
     return (
-      <section className="no-print mt-4 bg-indigo-50 rounded-2xl border border-indigo-200 p-5 sm:p-8 text-center">
-        <h2 className="text-xl font-bold text-slate-900">{offerTitle}</h2>
-        <p className="mt-2 mb-5 text-slate-700">{offerText}</p>
+      <section className={`${LEAF_CARD} no-print bg-leaf-200 text-center`}>
+        <h2 className="text-xl font-bold">{offerTitle}</h2>
+        <p className="mt-2 mb-5">{offerText}</p>
         <button type="button" onClick={handleCreate} disabled={isLoading} className={PRIMARY}>
           {isLoading ? 'Writing your resume...' : offerButton}
         </button>
-        <p role="status" className="mt-3 text-sm text-slate-600">
+        <p role="status" className="mt-3 text-sm">
           {isLoading && 'This can take up to a minute when the site is busy.'}
         </p>
         <ErrorMessage>{error}</ErrorMessage>
@@ -99,12 +99,12 @@ const ImprovedResume = ({
   const left = blanks.filter(({ key }) => !answers[key]?.trim()).length;
 
   return (
-    <section className="mt-8 print:mt-0">
+    <section>
       <div className="no-print mb-4">
-        <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-4 text-2xl font-bold text-slate-900 outline-none">
+        <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-6 text-2xl font-bold outline-none">
           {title}
         </h2>
-        <p className="mt-2 text-slate-700">
+        <p className="mt-2 text-moss">
           <strong>Check every line before you send it.</strong> AI can change a meaning or leave something out, so compare
           it with your original.
           {blanks.length > 0 && ' Fill in the yellow blanks here, or later in Word.'}
@@ -119,9 +119,9 @@ const ImprovedResume = ({
         onAnswer={handleAnswer}
       />
 
-      <div className="no-print mt-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 text-center">
+      <div className={`${CARD} no-print mt-4 text-center`}>
         {blanks.length > 0 && (
-          <p role="status" className={`mb-4 font-medium ${left > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>
+          <p role="status" className={`mb-4 font-semibold ${left > 0 ? 'text-amber-800' : 'text-leaf-700'}`}>
             {left > 0
               ? `${left} of ${blanks.length} blanks left. They'll show as "[write here]" in your download.`
               : 'All blanks are filled in.'}
@@ -135,7 +135,7 @@ const ImprovedResume = ({
             Save as PDF
           </button>
         </div>
-        <p className="mt-3 text-sm text-slate-600">For a PDF, choose "Save as PDF" in the print window.</p>
+        <p className="mt-3 text-sm text-moss">For a PDF, choose "Save as PDF" in the print window.</p>
         <ErrorMessage>{error}</ErrorMessage>
       </div>
     </section>

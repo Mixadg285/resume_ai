@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { PRIMARY } from '../styles';
+import Icon from './Icon';
 
 const UploadBox = ({ fileName, isUploading, onSelect }) => {
   const inputRef = useRef(null);
@@ -38,30 +40,32 @@ const UploadBox = ({ fileName, isUploading, onSelect }) => {
       onDragEnter={() => setIsDragging(!isUploading)}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`border-2 border-dashed rounded-xl px-4 py-8 sm:p-10 transition-colors ${
-        isDragging ? 'bg-indigo-100 border-indigo-500' : 'bg-indigo-50/50 border-indigo-200'
+      className={`border-2 border-dashed border-leaf-700 p-6 flex flex-wrap items-center gap-x-5 gap-y-3 transition-colors ${
+        isDragging ? 'bg-marker' : 'bg-white'
       }`}
     >
       <input ref={inputRef} type="file" accept=".pdf,.docx" onChange={handleChange} className="hidden" />
-      <p className="hidden sm:block mb-4 text-slate-600">
-        {isDragging ? 'Drop it here' : 'Drag your resume here, or'}
-      </p>
       <button
         type="button"
         onClick={() => inputRef.current.click()}
         disabled={isUploading}
-        className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-500 disabled:cursor-wait text-white font-medium py-3 px-8 rounded-full shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        className={`${PRIMARY} inline-flex items-center gap-2 text-lg`}
       >
-        {isUploading && (
+        {isUploading ? (
           <span
             aria-hidden="true"
             className="size-4 rounded-full border-2 border-white/40 border-t-white animate-spin motion-reduce:animate-none"
           />
+        ) : (
+          <Icon name="upload" />
         )}
-        {isUploading ? 'Analyzing...' : 'Choose File'}
+        {isUploading ? 'Reading your resume...' : 'Choose your resume'}
       </button>
-      <p className="mt-4 text-sm text-slate-600">PDF or DOCX, up to 5 MB</p>
-      {fileName && <p className="mt-2 text-sm font-medium text-slate-700 break-words">{fileName}</p>}
+      <p className="leading-snug">
+        <span className="hidden sm:block">{isDragging ? 'Drop it here' : 'or drop it here'}</span>
+        <span className={isDragging ? '' : 'text-moss'}>PDF or DOCX, up to 5 MB</span>
+      </p>
+      {fileName && <p className="w-full font-semibold break-words">{fileName}</p>}
     </div>
   );
 };

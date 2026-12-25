@@ -1,6 +1,10 @@
-# AI Resume Checker
+# Resuleaf
 
-A web app that reviews your resume with AI, giving it a score, a summary, its strengths and areas for improvement. It can also write an improved version to download. Visitors can sign in to save their resumes, match them to job ads, create tailored versions and track their applications.
+**A better resume, without the made-up parts.** Try it at https://ai-resume-checker-zd0c.onrender.com (the first visit can take about a minute to load).
+
+![The Resuleaf home page, with an upload button and an example resume with yellow blanks](docs/home.png)
+
+Resuleaf reviews your resume with AI, giving it a score, a summary, its strengths and areas for improvement. It can also write an improved version to download, leaving a `[write here]` blank where a fact is missing instead of inventing one. Visitors can sign in to save their resumes, match them to job ads, create tailored versions and track their applications.
 
 Built with React, Vite and Tailwind CSS, with an Express backend, Postgres and [Better Auth](https://www.better-auth.com). Reviews run on your own computer with Ollama by default, or with Groq or Claude.
 
@@ -130,6 +134,7 @@ AI models make mistakes, especially small local ones, so treat reviews as sugges
 
 Good to know:
 
+- Link previews use the full address of the live site. If yours is different, change it in [`index.html`](index.html).
 - The free service sleeps after 15 minutes without visitors, and takes about a minute to wake up.
 - Each visitor can make 10 AI requests a day (`DAILY_LIMIT`). Each review, rewrite, match and tailored resume counts as one. Once accounts are on, guests get 4 (`GUEST_DAILY_LIMIT`). Counts reset when the service restarts or sleeps.
 - Guests are told apart by IP address, which depends on `TRUST_PROXY` matching the number of proxies Render uses. To check it, use up the limit on one network and confirm that another network can still upload.
@@ -147,6 +152,10 @@ Good to know:
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Run ESLint |
 
-## Result page
+## Screenshots
 
-<img width="1238" height="886" alt="Resume score with strengths and areas for improvement" src="https://github.com/user-attachments/assets/b3c2ed19-2998-485f-aa92-fcb52b78aa9a" />
+The person and job shown are made up.
+
+| Review and improved resume | Job match and tailored resume |
+| --- | --- |
+| ![A resume score, strengths, improvements and an improved resume with blanks](docs/review.png) | ![Requirements a resume shows, partly shows and lacks, with a tailored resume](docs/match.png) |

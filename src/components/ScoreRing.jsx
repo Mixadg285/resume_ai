@@ -7,13 +7,14 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const ScoreRing = ({ score }) => (
   <div aria-hidden="true" className={`relative size-28 shrink-0 ${getBand(score).color}`}>
     <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-      <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className="stroke-slate-100" />
+      <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className="stroke-leaf-50" />
       {score > 0 && (
         <circle
           cx="50"
           cy="50"
           r={RADIUS}
           fill="none"
+          className="score-arc"
           stroke="currentColor"
           strokeWidth="9"
           strokeLinecap="round"
@@ -23,7 +24,7 @@ const ScoreRing = ({ score }) => (
     </svg>
     <div className="absolute inset-0 flex flex-col items-center justify-center">
       <span className="text-3xl font-bold leading-none">{score}</span>
-      <span className="mt-1 text-xs text-slate-600">out of 100</span>
+      <span className="mt-1 text-xs text-moss">out of 100</span>
     </div>
   </div>
 );

@@ -6,7 +6,7 @@ import ErrorMessage from '../components/ErrorMessage';
 import Page from '../components/Page';
 import StatusSelect from '../components/StatusSelect';
 import { formatDate, formatDay } from '../feedback';
-import { CARD, PRIMARY, TEXT_LINK } from '../styles';
+import { CARD, FOCUS, LIST, PRIMARY, TAG, TEXT_LINK } from '../styles';
 import { useLoaded } from '../useLoaded';
 
 const Applications = () => {
@@ -43,7 +43,7 @@ const Applications = () => {
       )}
 
       {data && all.length === 0 && (
-        <p className={`${CARD} text-slate-700`}>
+        <p className={`${CARD} text-moss`}>
           Nothing here yet. Paste a job ad to see how your resume matches it, then keep track of how it goes.
         </p>
       )}
@@ -58,10 +58,10 @@ const Applications = () => {
                   type="button"
                   aria-pressed={filter === key}
                   onClick={() => setFilter(key)}
-                  className={`rounded-full border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                  className={`border px-3 py-1.5 text-sm font-semibold transition motion-safe:active:scale-95 ${FOCUS} ${
                     filter === key
-                      ? 'border-indigo-600 bg-indigo-600 text-white'
-                      : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                      ? 'border-leaf-700 bg-leaf-700 text-white'
+                      : 'border-edge bg-white hover:bg-leaf-200'
                   }`}
                 >
                   {label} ({total})
@@ -69,36 +69,40 @@ const Applications = () => {
               ),
             )}
           </div>
-          {shown.length === 0 && <p className="text-slate-700">No applications with this status.</p>}
-          <ul className="space-y-3">
-            {shown.map((application) => (
-              <li key={application.id} className={`${CARD} flex flex-col sm:flex-row sm:items-center gap-4`}>
-                <div className="min-w-0 flex-1">
-                  <Link to={`/applications/${application.id}`} className={`${TEXT_LINK} break-words`}>
-                    {describeJob(application)}
-                  </Link>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {[
-                      application.appliedOn
-                        ? `Applied ${formatDay(application.appliedOn)}`
-                        : `Added ${formatDate(application.createdAt)}`,
-                      application.requirements &&
-                        `${application.requirements.met} of ${application.requirements.total} requirements shown`,
-                      application.isTailored && 'Tailored resume ready',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <div className="sm:w-36">
+          {shown.length === 0 && <p className="text-moss">No applications with this status.</p>}
+          <ul className={LIST}>
+            {shown.map((application) => {
+              const { id, status, appliedOn, createdAt, requirements, isTailored } = application;
+              const name = describeJob(application);
+              return (
+                <li
+                  key={id}
+                  className="grid items-center gap-x-6 gap-y-3 p-5 sm:px-8 sm:grid-cols-[1fr_9rem] md:grid-cols-[1fr_9rem_9rem]"
+                >
+                  <div className="min-w-0">
+                    <Link to={`/applications/${id}`} className={`${TEXT_LINK} break-words`}>
+                      {name}
+                    </Link>
+                    <p className="mt-1 text-sm text-moss">
+                      {appliedOn ? `Applied ${formatDay(appliedOn)}` : `Added ${formatDate(createdAt)}`}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:max-md:row-start-2 md:flex-col md:items-start">
+                    {requirements && (
+                      <p>
+                        {requirements.met} of {requirements.total} requirements
+                      </p>
+                    )}
+                    {isTailored && <span className={TAG}>Tailored resume</span>}
+                  </div>
                   <StatusSelect
-                    aria-label={`Status of ${describeJob(application)}`}
-                    value={application.status}
-                    onChange={(status) => handleStatus(application, status)}
+                    aria-label={`Status of ${name}`}
+                    value={status}
+                    onChange={(value) => handleStatus(application, value)}
                   />
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

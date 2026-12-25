@@ -16,7 +16,7 @@ const Page = ({ title, children }) => {
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="no-print mb-6 text-3xl font-bold text-slate-900 tracking-tight outline-none break-words"
+        className="no-print mb-6 text-3xl font-bold outline-none break-words"
       >
         {title}
       </h1>

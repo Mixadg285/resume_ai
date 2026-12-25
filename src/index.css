@@ -1,4 +1,107 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/hanken-grotesk/wght.css";
+
+@theme {
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #14301f;
+  --color-moss: #3c5446;
+  /* Dark enough for the edges of form fields */
+  --color-edge: #6b8474;
+  --color-line: #c9d8cc;
+  --color-leaf-50: #eef6ea;
+  --color-leaf-200: #bee3b0;
+  --color-leaf-700: #1e6b3c;
+  --color-leaf-800: #175430;
+  /* Yellow highlighter, for the blanks and anything else to fill in or check */
+  --color-marker: #ffe14d;
+}
+
+@layer base {
+  /* Keeps the top bar, which has two rows on phones, from covering what gets scrolled to */
+  html {
+    scroll-padding-top: 6rem;
+
+    @media (width >= 40rem) {
+      scroll-padding-top: 4.5rem;
+    }
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+}
+
+/* Registered so that the change from yellow to green can be animated */
+@property --mark {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #ffe14d;
+}
+
+.highlight {
+  background: linear-gradient(var(--mark) 0 0) no-repeat 0 / 100% 100%;
+}
+
+.highlight.is-filled {
+  --mark: var(--color-leaf-200);
+}
+
+/* Only for people who haven't asked their device to reduce motion. Printing always shows everything. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* The yellow marker is drawn across each blank */
+  .highlight {
+    animation: draw 0.5s ease-out 0.4s both;
+    transition: --mark 0.3s;
+  }
+
+  li + li .highlight,
+  .highlight ~ .highlight {
+    animation-delay: 0.9s;
+  }
+
+  [data-unseen] .highlight {
+    animation-play-state: paused;
+  }
+
+  .score-arc {
+    animation: fill 1s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  /* Browsers that can't animate this open it straight away */
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.25s ease,
+      content-visibility 0.25s allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
+  }
+}
+
+@keyframes draw {
+  from {
+    background-size: 0 100%;
+  }
+}
+
+@keyframes fill {
+  from {
+    stroke-dasharray: 0 264;
+  }
+}
 
 @media print {
   @page {

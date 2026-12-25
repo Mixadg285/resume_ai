@@ -4,6 +4,7 @@ import ErrorMessage from '../components/ErrorMessage';
 import ImprovedResume from '../components/ImprovedResume';
 import Page from '../components/Page';
 import Results from '../components/Results';
+import SideBySide from '../components/SideBySide';
 import { cleanFeedback, formatDate } from '../feedback';
 import { SECONDARY, TEXT_LINK } from '../styles';
 import { useLoaded } from '../useLoaded';
@@ -32,24 +33,30 @@ const Loaded = ({ resume }) => {
 
   return (
     <Page title={fileName}>
-      <p className="no-print -mt-4 mb-6 text-slate-600">Checked on {formatDate(createdAt)}</p>
-      <Results feedback={feedback} onReset={() => navigate('/')} />
-      {feedback.improvements.length > 0 && (improved || canImprove) && (
-        <ImprovedResume
-          saved={improved}
-          savedAnswers={answers}
-          onCreate={async () => (await request('POST', `/api/resumes/${id}/improve`)).resume}
-          onAnswersChange={save}
-        />
-      )}
-      <ErrorMessage>{saveError}</ErrorMessage>
-      {canImprove && (
-        <p className="no-print mt-8 text-center">
-          <Link to={`/applications/new?resume=${id}`} className={`${SECONDARY} inline-block`}>
-            Match this resume to a job
-          </Link>
-        </p>
-      )}
+      <p className="no-print -mt-4 mb-6 text-moss">Checked on {formatDate(createdAt)}</p>
+      <SideBySide
+        feedback={<Results feedback={feedback} onReset={() => navigate('/')} />}
+        resume={
+          <>
+            {feedback.improvements.length > 0 && (improved || canImprove) && (
+              <ImprovedResume
+                saved={improved}
+                savedAnswers={answers}
+                onCreate={async () => (await request('POST', `/api/resumes/${id}/improve`)).resume}
+                onAnswersChange={save}
+              />
+            )}
+            <ErrorMessage>{saveError}</ErrorMessage>
+            {canImprove && (
+              <p className="no-print mt-6 text-center">
+                <Link to={`/applications/new?resume=${id}`} className={`${SECONDARY} inline-block`}>
+                  Match this resume to a job
+                </Link>
+              </p>
+            )}
+          </>
+        }
+      />
       <BackLink />
     </Page>
   );

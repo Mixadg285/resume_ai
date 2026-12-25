@@ -47,9 +47,9 @@ const MatchForm = ({ resumes }) => {
 
   return (
     <section className={CARD}>
-      <h2 className="text-lg font-semibold text-slate-900">Match a resume to a job ad</h2>
+      <h2 className="text-lg font-semibold">Match a resume to a job ad</h2>
       {resumes.length === 0 ? (
-        <p className="mt-2 text-slate-700">
+        <p className="mt-2 text-moss">
           <Link to="/" className={TEXT_LINK}>
             Check a resume
           </Link>{' '}
@@ -88,9 +88,9 @@ const MatchForm = ({ resumes }) => {
               value={jobAd}
               onChange={(event) => setJobAd(event.target.value)}
               aria-describedby="job-ad-hint"
-              className={`${INPUT} placeholder:text-slate-500`}
+              className={`${INPUT} placeholder:text-moss`}
             />
-            <p id="job-ad-hint" className={`mt-1 text-sm ${length > MAX_AD_LENGTH ? 'text-red-800' : 'text-slate-600'}`}>
+            <p id="job-ad-hint" className={`mt-1 text-sm ${length > MAX_AD_LENGTH ? 'text-red-800' : 'text-moss'}`}>
               {length > MAX_AD_LENGTH
                 ? `This is too long. Please remove ${(length - MAX_AD_LENGTH).toLocaleString()} characters.`
                 : "Copy the text of the job posting, not the link. Include the job title, company, duties and requirements. It's sent to the AI with your resume's text."}
@@ -99,7 +99,7 @@ const MatchForm = ({ resumes }) => {
           <button type="submit" disabled={isBusy || length > MAX_AD_LENGTH} className={PRIMARY}>
             {isBusy ? 'Comparing...' : 'See how it matches'}
           </button>
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-moss">
             {isBusy && 'This can take up to a minute when the site is busy.'}
           </p>
           <ErrorMessage>{error}</ErrorMessage>
@@ -113,7 +113,7 @@ const TrackForm = () => {
   const { isBusy, error, submit } = useAdd('/api/applications');
   return (
     <section className={`${CARD} mt-4`}>
-      <h2 className="text-lg font-semibold text-slate-900">Or just keep track of it</h2>
+      <h2 className="text-lg font-semibold">Or just keep track of it</h2>
       <form
         className="mt-4 space-y-4"
         onSubmit={(event) => {

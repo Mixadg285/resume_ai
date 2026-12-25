@@ -1,7 +1,9 @@
-import { Link, Route, Routes } from 'react-router';
+import { Outlet, Route, Routes } from 'react-router';
+import Footer from './components/Footer';
 import Header from './components/Header';
 import RequireUser from './components/RequireUser';
 import SessionProvider from './components/SessionProvider';
+import UpButton from './components/UpButton';
 import Account from './pages/Account';
 import Application from './pages/Application';
 import Applications from './pages/Applications';
@@ -12,31 +14,44 @@ import NotFound from './pages/NotFound';
 import Privacy from './pages/Privacy';
 import SavedResume from './pages/SavedResume';
 import SignIn from './pages/SignIn';
-import { TEXT_LINK } from './styles';
+import { WIDE } from './styles';
+
+const NarrowPage = () => (
+  <div className="w-full max-w-4xl print:max-w-none mx-auto px-4 pt-8 sm:pt-14 pb-20 print:p-0">
+    <Outlet />
+  </div>
+);
+
+const WidePage = () => (
+  <div className={`${WIDE} print:max-w-none pt-8 sm:pt-14 pb-20 print:p-0`}>
+    <Outlet />
+  </div>
+);
 
 const App = () => (
   <SessionProvider>
-    <div className="min-h-screen flex flex-col bg-slate-50 print:bg-white font-sans text-slate-800">
+    <div className="min-h-screen flex flex-col bg-leaf-50 print:bg-white font-sans text-ink">
       <Header />
-      <main className="w-full max-w-2xl print:max-w-none mx-auto flex-1 px-4 print:p-0 py-6 sm:py-12">
+      <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/sign-in" element={<SignIn />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/dashboard" element={<RequireUser><Dashboard /></RequireUser>} />
-          <Route path="/resumes/:id" element={<RequireUser><SavedResume /></RequireUser>} />
-          <Route path="/applications" element={<RequireUser><Applications /></RequireUser>} />
-          <Route path="/applications/new" element={<RequireUser><NewApplication /></RequireUser>} />
-          <Route path="/applications/:id" element={<RequireUser><Application /></RequireUser>} />
-          <Route path="/account" element={<RequireUser><Account /></RequireUser>} />
-          <Route path="*" element={<NotFound />} />
+          <Route element={<NarrowPage />}>
+            <Route path="/sign-in" element={<SignIn />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/dashboard" element={<RequireUser><Dashboard /></RequireUser>} />
+            <Route path="/applications" element={<RequireUser><Applications /></RequireUser>} />
+            <Route path="/applications/new" element={<RequireUser><NewApplication /></RequireUser>} />
+            <Route path="/account" element={<RequireUser><Account /></RequireUser>} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+          <Route element={<WidePage />}>
+            <Route path="/resumes/:id" element={<RequireUser><SavedResume /></RequireUser>} />
+            <Route path="/applications/:id" element={<RequireUser><Application /></RequireUser>} />
+          </Route>
         </Routes>
       </main>
-      <footer className="no-print py-6 text-center text-sm">
-        <Link to="/privacy" className={TEXT_LINK}>
-          Privacy
-        </Link>
-      </footer>
+      <UpButton />
+      <Footer />
     </div>
   </SessionProvider>
 );

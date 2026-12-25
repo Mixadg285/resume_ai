@@ -2,13 +2,16 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { postResume } from '../api';
 import ErrorMessage from '../components/ErrorMessage';
+import ExampleResume from '../components/ExampleResume';
+import { HomeSections } from '../components/HomeSections';
 import ImprovedResume from '../components/ImprovedResume';
 import LoadingResults from '../components/LoadingResults';
 import Results from '../components/Results';
+import SideBySide from '../components/SideBySide';
 import UploadBox from '../components/UploadBox';
 import { cleanFeedback } from '../feedback';
 import { useSession } from '../session';
-import { TEXT_LINK } from '../styles';
+import { TEXT_LINK, WIDE } from '../styles';
 import { usePageTitle } from '../usePageTitle';
 
 const MAX_FILE_MB = 5;
@@ -60,52 +63,56 @@ const Home = () => {
 
   return (
     <>
-      <div className="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-10 text-center">
-        <h1
-          ref={topRef}
-          tabIndex={-1}
-          className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4 tracking-tight outline-none"
-        >
-          Let's make your resume shine.
-        </h1>
-        <p className="text-lg text-slate-600 leading-relaxed max-w-lg mx-auto mb-8">
-          Upload your current draft, and we'll provide gentle, actionable feedback to help you stand out.
-        </p>
-
-        <UploadBox fileName={file?.name} isUploading={isUploading} onSelect={handleSelect} />
-
-        <ErrorMessage>{error}</ErrorMessage>
-
-        <div className="mt-6 space-y-2 text-left text-sm text-slate-600 leading-relaxed">
-          {!isPending && privacyNote && (
-            <p>
-              <strong className="text-slate-800">Your privacy:</strong> {privacyNote}{' '}
-              {user
-                ? "Your review and your resume's text are saved to your account until you delete them. We don't keep the file."
-                : "We don't save it."}
+      <div className="no-print bg-leaf-200">
+        <div className={`${WIDE} grid lg:grid-cols-2 items-center gap-12 lg:gap-[5vw] pt-8 pb-16 sm:pb-20`}>
+          <div className="min-w-0">
+            <h1
+              ref={topRef}
+              tabIndex={-1}
+              className="text-[2.6rem] sm:text-6xl lg:text-[5.2vw] min-[120rem]:text-[6.25rem] font-extrabold leading-none tracking-tighter outline-none"
+            >
+              A better resume, without the made-up parts.
+            </h1>
+            <p className="mt-6 mb-7 max-w-[46ch] text-xl 2xl:text-2xl leading-normal">
+              Get clear feedback and a stronger version of your resume. Where a fact is missing, we leave a blank for
+              you to fill in.
             </p>
-          )}
-          <p>
-            <strong className="text-slate-800">Please note:</strong> AI feedback can be wrong, so check it before
-            changing your resume.
-          </p>
+
+            <UploadBox fileName={file?.name} isUploading={isUploading} onSelect={handleSelect} />
+            <ErrorMessage>{error}</ErrorMessage>
+
+            {!isPending && privacyNote && (
+              <p className="mt-4">
+                {!user && "Free, and you don't need an account. "}
+                {privacyNote}{' '}
+                {user
+                  ? "Your review and your resume's text are saved to your account until you delete them. We never keep the file."
+                  : "We don't save it."}
+              </p>
+            )}
+            <p className="mt-2">AI feedback can be wrong, so check it before changing your resume.</p>
+          </div>
+          {isUploading ? <LoadingResults /> : <ExampleResume />}
         </div>
       </div>
 
-      {isUploading && <LoadingResults />}
       {feedback && (
-        <>
-          <Results feedback={feedback} onReset={handleReset} isNew />
-          {feedback.improvements.length > 0 && (
-            <ImprovedResume
-              onCreate={async () => {
-                const improvements = JSON.stringify(feedback.improvements);
-                return (await postResume('/api/improve', file, { improvements })).resume;
-              }}
-            />
-          )}
+        <div className={`${WIDE} print:max-w-none print:p-0 pt-8 pb-20`}>
+          <SideBySide
+            feedback={<Results feedback={feedback} onReset={handleReset} isNew />}
+            resume={
+              feedback.improvements.length > 0 && (
+                <ImprovedResume
+                  onCreate={async () => {
+                    const improvements = JSON.stringify(feedback.improvements);
+                    return (await postResume('/api/improve', file, { improvements })).resume;
+                  }}
+                />
+              )
+            }
+          />
           {!user && signIn.length > 0 && (
-            <p className="no-print mt-6 text-center text-slate-700">
+            <p className="no-print mt-6 text-center text-moss">
               Want to keep your reviews?{' '}
               <Link to="/sign-in" className={TEXT_LINK}>
                 Sign in
@@ -113,7 +120,11 @@ const Home = () => {
               before your next one, and we'll save it for you.
             </p>
           )}
-        </>
+        </div>
+      )}
+
+      {!isPending && (
+        <HomeSections isSignedIn={Boolean(user)} hasAccounts={signIn.length > 0} privacyNote={privacyNote} />
       )}
     </>
   );

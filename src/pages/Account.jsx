@@ -29,8 +29,8 @@ const Account = () => {
   return (
     <Page title="Account">
       <div className={CARD}>
-        <p className="font-semibold text-slate-900 break-words">{user.name}</p>
-        <p className="mb-5 text-slate-600 break-words">{user.email}</p>
+        <p className="font-semibold break-words">{user.name}</p>
+        <p className="mb-5 text-moss break-words">{user.email}</p>
         <button
           type="button"
           disabled={isBusy}
@@ -41,8 +41,8 @@ const Account = () => {
         </button>
       </div>
       <div className={`${CARD} mt-4`}>
-        <h2 className="text-lg font-semibold text-slate-900">Delete account</h2>
-        <p className="mt-2 mb-5 text-slate-700">This permanently deletes your account, resumes, reviews and applications.</p>
+        <h2 className="text-lg font-semibold">Delete account</h2>
+        <p className="mt-2 mb-5 text-moss">This permanently deletes your account, resumes, reviews and applications.</p>
         <button type="button" disabled={isBusy} onClick={handleDelete} className={DANGER}>
           Delete my account
         </button>

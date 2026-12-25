@@ -4,7 +4,7 @@ import { CARD } from '../styles';
 
 const Section = ({ title, children }) => (
   <section>
-    <h2 className="mb-2 text-lg font-semibold text-slate-900">{title}</h2>
+    <h2 className="mb-2 text-lg font-semibold">{title}</h2>
     {children}
   </section>
 );
@@ -13,7 +13,7 @@ const Privacy = () => {
   const { privacyNote, signIn } = useSession();
   return (
     <Page title="Privacy">
-      <div className={`${CARD} space-y-6 text-slate-700 leading-relaxed`}>
+      <div className={`${CARD} space-y-6 text-moss leading-relaxed`}>
         <Section title="When you check a resume">
           <p>{privacyNote}</p>
           <p className="mt-2">We never keep the file you upload. If you aren't signed in, we don't save anything from it.</p>
