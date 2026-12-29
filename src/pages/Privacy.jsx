@@ -23,12 +23,20 @@ const Privacy = () => {
             <Section title="When you have an account">
               <p className="mb-2">We save:</p>
               <ul className="list-disc pl-5 space-y-1">
-                <li>your name, email address and profile picture, from the service you sign in with</li>
+                <li>your name and email address, and your profile picture if you sign in with Google or GitHub</li>
+                {signIn.includes('email') && (
+                  <li>your password, if you chose one, scrambled so that we can't read it</li>
+                )}
                 <li>the file name and text of each resume you check, its review, and your improved version</li>
                 <li>the applications you add, with their job ads, notes, dates and tailored resumes</li>
                 <li>a cookie that keeps you signed in, with the IP address and browser you used</li>
               </ul>
               <p className="mt-2">When you match a resume to a job, its text and the job ad go to the same AI provider.</p>
+              {signIn.includes('email') && (
+                <p className="mt-2">
+                  When you sign up with your email or reset your password, an email service receives your address to send you the link.
+                </p>
+              )}
               <p className="mt-2">We don't sell this, show it to other visitors, or use it for advertising.</p>
             </Section>
             <Section title="Deleting your data">

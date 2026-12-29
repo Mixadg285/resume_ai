@@ -2,6 +2,7 @@ import { createApp } from './app.js'
 import { createApplications } from './applications.js'
 import { createAuth } from './auth.js'
 import { migrate, openDatabase } from './database.js'
+import { createBrevo, printEmail } from './email.js'
 import { createClaude } from './providers/claude.js'
 import { createGroq } from './providers/groq.js'
 import { createOllama } from './providers/ollama.js'
@@ -51,7 +52,7 @@ app.listen(port, host, (error) => {
   console.log(accounts ? `Sign-in: ${accounts.signIn.join(', ')}` : 'Sign-in is off. See "Accounts" in README.md.')
 })
 
-/** Accounts are on once Google or GitHub sign-in is set up. */
+/** Accounts are on once Google, GitHub or email sign-in is set up. */
 async function createAccounts() {
   const signInProviders = {}
   for (const provider of ['google', 'github']) {
@@ -62,8 +63,13 @@ async function createAccounts() {
     if (!clientId || !clientSecret) throw new Error(`Set both ${prefix}_CLIENT_ID and ${prefix}_CLIENT_SECRET`)
     signInProviders[provider] = { clientId, clientSecret }
   }
-  const signIn = Object.keys(signInProviders)
-  if (signIn.length === 0) return undefined
+  const { BREVO_API_KEY: apiKey, EMAIL_FROM: from } = env
+  if (!apiKey !== !from) throw new Error('Set both BREVO_API_KEY and EMAIL_FROM')
+  if (Object.keys(signInProviders).length === 0 && !apiKey) return undefined
+
+  // On your own computer, email sign-up works without Brevo. A public server must really send them.
+  const sendEmail = apiKey ? createBrevo({ apiKey, from }) : host === '127.0.0.1' ? printEmail : undefined
+  const signIn = [...Object.keys(signInProviders), ...(sendEmail ? ['email'] : [])]
 
   const secret = env.BETTER_AUTH_SECRET
   if (!secret || secret.length < 32) throw new Error('Set BETTER_AUTH_SECRET to at least 32 random characters')
@@ -73,7 +79,7 @@ async function createAccounts() {
   const db = await openDatabase(env.DATABASE_URL)
   // Render sets RENDER_EXTERNAL_URL
   const url = env.BETTER_AUTH_URL || env.RENDER_EXTERNAL_URL || 'http://localhost:5173'
-  const auth = await createAuth({ db, secret, url, providers: signInProviders })
+  const auth = await createAuth({ db, secret, url, providers: signInProviders, sendEmail })
   await migrate(db)
   return { auth, signIn, resumes: createResumes(db), applications: createApplications(db) }
 }

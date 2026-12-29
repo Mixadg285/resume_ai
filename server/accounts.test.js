@@ -42,6 +42,7 @@ const TAILORED = {
 }
 const pdf = await readFile(new URL('./fixtures/resume.pdf', import.meta.url))
 const servers = []
+const emails = []
 let db, auth, helpers, url, asked
 
 const ask = async (file, task) => {
@@ -90,6 +91,7 @@ before(async () => {
     secret: 'test-secret-that-is-at-least-32-characters',
     url: 'http://localhost:5173',
     providers: { github: { clientId: 'test-id', clientSecret: 'test-secret' } },
+    sendEmail: async (email) => void emails.push(email),
     plugins: [testUtils()],
   })
   await migrate(db)
@@ -267,6 +269,53 @@ describe('Accounts', () => {
     const res = await review({ base, user: await signIn('ken') })
     assert.equal(res.status, 200)
     assert.equal(res.body.feedback.score, 82)
+  })
+
+  test('signs up with an email address, which must be confirmed, and resets the password', async () => {
+    const origin = 'http://localhost:5173'
+    const post = async (path, body) => {
+      const res = await fetch(`${url}/api/auth${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin },
+        body: JSON.stringify(body),
+      })
+      return { status: res.status, body: await res.json(), cookie: res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ') }
+    }
+    const open = (link) => fetch(link.replace(origin, url), { redirect: 'manual' })
+    const email = 'new@example.com'
+    const signUp = { name: 'New Person', email, password: 'first-password', callbackURL: '/sign-in' }
+    emails.length = 0
+
+    assert.equal((await post('/sign-up/email', { ...signUp, password: 'short' })).body.code, 'PASSWORD_TOO_SHORT')
+    const created = await post('/sign-up/email', signUp)
+    assert.equal(created.status, 200)
+    assert.equal(created.cookie, '')
+    const early = await post('/sign-in/email', { email, password: signUp.password })
+    assert.equal(early.body.code, 'EMAIL_NOT_VERIFIED')
+    assert.deepEqual(emails.map(({ to, subject }) => [to, subject]), Array(2).fill([email, 'Confirm your email address']))
+
+    const confirmed = await open(emails[0].url)
+    assert.equal(confirmed.headers.get('location'), '/sign-in')
+    const user = { cookie: confirmed.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ') }
+    assert.equal((await call('GET', '/resumes', { user })).status, 200)
+    assert.match((await open(emails[0].url.replace('token=', 'token=x'))).headers.get('location'), /^\/sign-in\?error=/)
+
+    // Signing up again must look the same from outside, and must not change the password
+    const again = await post('/sign-up/email', { ...signUp, password: 'other-password' })
+    assert.deepEqual([again.status, Object.keys(again.body)], [created.status, Object.keys(created.body)])
+    assert.equal(emails.at(-1).subject, 'You already have an account')
+    assert.equal((await post('/sign-in/email', { email, password: 'other-password' })).status, 401)
+
+    const sent = emails.length
+    assert.equal((await post('/request-password-reset', { email: 'nobody@example.com', redirectTo: '/reset-password' })).status, 200)
+    assert.equal(emails.length, sent)
+    await post('/request-password-reset', { email, redirectTo: '/reset-password' })
+    const token = new URL((await open(emails.at(-1).url)).headers.get('location'), origin).searchParams.get('token')
+    assert.equal((await post('/reset-password', { newPassword: 'second-password', token })).status, 200)
+    assert.equal((await post('/reset-password', { newPassword: 'third-password', token })).status, 400)
+    assert.equal((await call('GET', '/resumes', { user })).status, 401)
+    assert.equal((await post('/sign-in/email', { email, password: signUp.password })).status, 401)
+    assert.equal((await post('/sign-in/email', { email, password: 'second-password' })).status, 200)
   })
 
   test('signs in with GitHub, then deletes the account and everything in it', async (t) => {

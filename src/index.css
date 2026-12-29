@@ -20,11 +20,11 @@
 }
 
 @layer base {
-  /* Keeps the top bar, which has two rows on phones, from covering what gets scrolled to */
+  /* Keeps the top bar, which has two rows on small screens, from covering what gets scrolled to */
   html {
     scroll-padding-top: 6rem;
 
-    @media (width >= 40rem) {
+    @media (width >= 48rem) {
       scroll-padding-top: 4.5rem;
     }
   }

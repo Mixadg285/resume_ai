@@ -25,7 +25,7 @@ const Header = () => {
           Resuleaf
         </Link>
         {!isPending && !user && (
-          <nav aria-label="Homepage" className="order-last sm:order-none w-full sm:w-auto flex gap-5 lg:gap-7">
+          <nav aria-label="Homepage" className="order-last md:order-none w-full md:w-auto flex gap-5 lg:gap-7">
             {SECTIONS.map(([id, label]) => (
               <Link key={id} to={`/#${id}`} className={navClass({})}>
                 {label}
@@ -48,9 +48,17 @@ const Header = () => {
                 </NavLink>
               </>
             ) : (
-              <NavLink to="/sign-in" className={navClass}>
-                Sign in
-              </NavLink>
+              <>
+                <NavLink to="/sign-in" className={navClass}>
+                  Sign in
+                </NavLink>
+                <Link
+                  to="/sign-up"
+                  className={`bg-leaf-700 px-4 py-2 font-semibold text-white rounded-tl-xl rounded-br-xl hover:bg-leaf-800 motion-safe:active:scale-95 transition ${FOCUS}`}
+                >
+                  Sign up
+                </Link>
+              </>
             )}
           </nav>
         )}

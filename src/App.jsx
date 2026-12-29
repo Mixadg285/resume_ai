@@ -8,12 +8,15 @@ import Account from './pages/Account';
 import Application from './pages/Application';
 import Applications from './pages/Applications';
 import Dashboard from './pages/Dashboard';
+import ForgotPassword from './pages/ForgotPassword';
 import Home from './pages/Home';
 import NewApplication from './pages/NewApplication';
 import NotFound from './pages/NotFound';
 import Privacy from './pages/Privacy';
+import ResetPassword from './pages/ResetPassword';
 import SavedResume from './pages/SavedResume';
 import SignIn from './pages/SignIn';
+import SignUp from './pages/SignUp';
 import { WIDE } from './styles';
 
 const NarrowPage = () => (
@@ -37,6 +40,9 @@ const App = () => (
           <Route path="/" element={<Home />} />
           <Route element={<NarrowPage />}>
             <Route path="/sign-in" element={<SignIn />} />
+            <Route path="/sign-up" element={<SignUp />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/dashboard" element={<RequireUser><Dashboard /></RequireUser>} />
             <Route path="/applications" element={<RequireUser><Applications /></RequireUser>} />

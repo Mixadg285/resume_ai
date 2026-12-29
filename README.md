@@ -101,6 +101,8 @@ Accounts are optional. Without the settings below, the site works for guests onl
 
 3. **Restart the backend.** It creates the database tables itself. Without `DATABASE_URL`, it uses a local database in the `.data` folder, so there's nothing to install.
 
+Signing up with an email address and password also works on your own computer once accounts are on. The links to confirm an address or reset a password appear in the backend's terminal instead of being emailed. To send real emails, which the live site needs, create a free [Brevo](https://www.brevo.com) account, verify a sender address, and set `BREVO_API_KEY` and `EMAIL_FROM` (that address).
+
 For the live site, also create a Postgres database, such as a free one at [Neon](https://neon.com), and set `DATABASE_URL` to its connection string. Use a separate GitHub app for the live address. For Google, add the live address to the same app, and publish it so that anyone can sign in.
 
 ## Choosing the AI model
